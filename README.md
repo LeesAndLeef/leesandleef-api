@@ -106,6 +106,8 @@ The cart lives only in an httpOnly `cart` cookie, signed with `COOKIE_SECRET` so
 
 Every cart response is priced on the server with the shop rules from `src/lib/pricing.ts`: −10% on 6+ wine bottles, promo codes from the `promo_codes` table applied to goods after that discount, free EU shipping from €120 of goods (otherwise €9.90), Club plans excluded from discounts and shipping, one Club plan per cart, at most 24 of a product. Line keys are `id` or `id@option`.
 
+The age check only applies to wine: `totals.ageCheck` is `true` when the cart holds a wine or a Club plan. Then `POST /orders` needs `details.age: true`, otherwise it answers 422 "You must confirm you are 18 or older" with `issues: [{ path: "/details/age", message }]`, the same shape as a 400, so the form can show it on the checkbox. Standard delivery then reads "adult signature". An oil-only cart needs no confirmation, and standard delivery reads "no signature needed". Signup has no age check.
+
 Orders re-price the cart in the same transaction, so clients can't change totals.
 
 ## Accounts

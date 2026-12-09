@@ -55,6 +55,13 @@ describe('computeTotals', () => {
     expect(totals.total).toBe(116.64 + 119 + 9.9)
   })
 
+  it('asks for an age check when the cart holds wine or a Club plan, not for oil alone', () => {
+    expect(totalsFor([line('teran-crvena-zemlja-2023', 1)]).ageCheck).toBe(true)
+    expect(totalsFor([line('club-explorer', 1, 'season')]).ageCheck).toBe(true)
+    expect(totalsFor([line('istarska-bjelica-250', 2), line('teran-crvena-zemlja-2023', 1)]).ageCheck).toBe(true)
+    expect(totalsFor([line('istarska-bjelica-250', 2)]).ageCheck).toBe(false)
+  })
+
   it('ships club-only carts free', () => {
     expect(totalsFor([line('club-explorer', 1, 'season')])).toMatchObject({ shipping: 0, total: 64 })
   })
@@ -62,10 +69,18 @@ describe('computeTotals', () => {
 
 describe('shippingOptions', () => {
   it('adds the Saturday surcharge, makes pickup free and prices the cart with each option', () => {
-    expect(shippingOptions({ shipping: 9.9, total: 35.9 }).map((o) => [o.id, o.price, o.total])).toEqual([
+    expect(
+      shippingOptions({ shipping: 9.9, total: 35.9, ageCheck: true }).map((o) => [o.id, o.price, o.total]),
+    ).toEqual([
       ['std', 9.9, 35.9],
       ['sat', 18.9, 44.9],
       ['pick', 0, 26],
     ])
+  })
+
+  it('asks for an adult signature on standard delivery only when the cart needs an age check', () => {
+    const desc = (ageCheck: boolean) => shippingOptions({ shipping: 0, total: 48, ageCheck })[0]?.desc
+    expect(desc(true)).toBe('Packed Friday · 2–5 working days · adult signature')
+    expect(desc(false)).toBe('Packed Friday · 2–5 working days · no signature needed')
   })
 })

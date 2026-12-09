@@ -35,6 +35,7 @@ export const totalsSchema = z.object({
   goodsAfter: z.number(),
   shipping: z.number(),
   total: z.number(),
+  ageCheck: z.boolean().describe('true when the cart holds wine or a Club plan: checkout must confirm 18+'),
 })
 
 export const cartSchema = z.object({

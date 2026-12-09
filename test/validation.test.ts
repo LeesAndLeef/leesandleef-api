@@ -4,7 +4,7 @@ import { loginSchema, signupSchema } from '../src/dto/auth.dto.ts'
 import { placeOrderBody } from '../src/dto/order.dto.ts'
 
 const signup = { email: 'a@example.com', password: 'Olive-Oil-7', firstName: 'Ana', lastName: 'Kos' }
-const order = { details: { first: 'Ana', last: 'Kos', age: true }, ship: 'pick', pay: 'bank' }
+const order = { details: { first: 'Ana', last: 'Kos' }, ship: 'pick', pay: 'bank' }
 
 const messages = (result: { success: boolean; error?: { issues: { message: string }[] } }) =>
   result.error?.issues.map((issue) => issue.message) ?? []

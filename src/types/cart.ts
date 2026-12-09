@@ -32,6 +32,7 @@ export interface Totals {
   goodsAfter: number
   shipping: number
   total: number
+  ageCheck: boolean
 }
 
 export interface CartState {

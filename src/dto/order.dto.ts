@@ -10,7 +10,7 @@ export const placeOrderBody = z
       first: personName,
       last: personName,
       phone: phone.optional(),
-      age: z.literal(true, { error: 'You must confirm you are 18 or older' }),
+      age: z.boolean().default(false).describe('18+ confirmation, required when the cart holds wine or a Club plan'),
       news: z.boolean().default(false),
     }),
     ship: z.enum(SHIP_METHODS),

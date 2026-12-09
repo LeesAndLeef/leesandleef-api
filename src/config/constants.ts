@@ -34,7 +34,7 @@ export const ORDER_STATUSES = ['pending_payment', 'awaiting_transfer', 'paid', '
 export const SHIP_DETAILS = {
   std: {
     name: 'Standard courier',
-    desc: 'Packed Friday · 2–5 working days · adult signature',
+    desc: 'Packed Friday · 2–5 working days',
   },
   sat: {
     name: 'Saturday delivery',
@@ -45,6 +45,10 @@ export const SHIP_DETAILS = {
     desc: 'Thu–Sat, 12:00–20:00 · we’ll pour you a glass',
   },
 } as const
+
+export const SIGNATURE_NOTES = { adult: 'adult signature', none: 'no signature needed' } as const
+
+export const AGE_CHECK_MESSAGE = 'You must confirm you are 18 or older'
 
 export const PAY_NAMES = {
   card: 'Card',

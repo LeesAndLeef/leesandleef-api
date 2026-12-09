@@ -123,6 +123,20 @@ describe.skipIf(!url)('accounts and checkout', () => {
     expect(wrong.statusCode).toBe(401)
   })
 
+  it('asks for the 18+ confirmation when the cart holds wine', async () => {
+    expect((await customer.request('GET', '/api/v1/cart')).json().totals.ageCheck).toBe(true)
+    const placed = await customer.request('POST', '/api/v1/orders', {
+      details: { first: 'Test', last: 'Buyer' },
+      ship: 'pick',
+      pay: 'card',
+    })
+    expect(placed.statusCode).toBe(422)
+    expect(placed.json()).toMatchObject({
+      message: 'You must confirm you are 18 or older',
+      issues: [{ path: '/details/age', message: 'You must confirm you are 18 or older' }],
+    })
+  })
+
   it('keeps the cart until the webhook confirms payment, then emails once', async () => {
     const placed = await customer.request('POST', '/api/v1/orders', {
       details: { first: 'Test', last: 'Buyer', age: true },
