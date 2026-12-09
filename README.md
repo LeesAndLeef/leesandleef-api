@@ -69,6 +69,7 @@ Everything sits under `/api/v1`, except `/health` and `/webhooks/stripe`. Intera
 | DELETE       | `/cart`                           | Empties the cart, keeps saved items                                                                        |
 | POST         | `/auth/signup`                    | `{ email, password, firstName, lastName, phone? }`, logs in, 409 if the email is taken                     |
 | POST         | `/auth/login`, `/auth/logout`     | `{ email, password }` / nothing                                                                            |
+| GET          | `/auth/session`                   | the logged-in account or `null`, never 401: use it to check the login state                                |
 | GET / PATCH  | `/account` 🔒                     | `{ firstName?, lastName?, phone?, address? }`                                                              |
 | POST         | `/orders` 🔒                      | `{ details, ship, address?, pay }` → `{ order, payment }` (see Payments)                                   |
 | GET          | `/orders` 🔒                      | Your orders, newest first                                                                                  |
@@ -109,7 +110,7 @@ Orders re-price the cart in the same transaction, so clients can't change totals
 
 ## Accounts
 
-Browsing and the cart are public; checking out needs an account (🔒 in the table). `POST /auth/signup` and `/auth/login` set an httpOnly `session` cookie holding a JWT signed with `JWT_SECRET`, valid for 30 days; `/auth/logout` clears it. Passwords are hashed with scrypt. Protected routes answer 401 without a valid session. The order email always goes to the account email, and each order saves its name, phone and delivery address back to the account to prefill the next checkout.
+Browsing and the cart are public; checking out needs an account (🔒 in the table). `POST /auth/signup` and `/auth/login` set an httpOnly `session` cookie holding a JWT signed with `JWT_SECRET`, valid for 30 days; `/auth/logout` clears it. Passwords are hashed with scrypt. Protected routes answer 401 without a valid session. To find out whether someone is logged in, call `GET /auth/session`: it answers 200 with the account, or with `null` (clearing a stale cookie), so pages don't log a 401 on every load. The order email always goes to the account email, and each order saves its name, phone and delivery address back to the account to prefill the next checkout.
 
 ## Payments
 

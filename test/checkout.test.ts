@@ -93,6 +93,16 @@ describe.skipIf(!url)('accounts and checkout', () => {
     expect(forged.json().lines).toHaveLength(0)
   })
 
+  it('reports no session without answering 401', async () => {
+    const res = await customer.request('GET', '/api/v1/auth/session')
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toBeNull()
+
+    const stale = await app.inject({ method: 'GET', url: '/api/v1/auth/session', headers: { cookie: 'session=bad' } })
+    expect(stale.json()).toBeNull()
+    expect(stale.cookies.find((set) => set.name === 'session')?.value).toBe('')
+  })
+
   it('requires an account to check out', async () => {
     const res = await customer.request('POST', '/api/v1/orders', { details: { first: 'A', last: 'B', age: true } })
     expect(res.statusCode).toBe(401)
@@ -103,6 +113,7 @@ describe.skipIf(!url)('accounts and checkout', () => {
     expect(created.statusCode).toBe(201)
     expect(created.json()).toMatchObject({ email: buyer.email, address: null })
     expect(customer.jar.has('session')).toBe(true)
+    expect((await customer.request('GET', '/api/v1/auth/session')).json()).toMatchObject({ email: buyer.email })
 
     expect((await stranger.request('POST', '/api/v1/auth/signup', buyer)).statusCode).toBe(409)
     const wrong = await stranger.request('POST', '/api/v1/auth/login', { email: buyer.email, password: 'nope' })
@@ -153,6 +164,7 @@ describe.skipIf(!url)('accounts and checkout', () => {
 
     expect((await customer.request('POST', '/api/v1/auth/logout')).statusCode).toBe(204)
     expect((await customer.request('GET', '/api/v1/account')).statusCode).toBe(401)
+    expect((await customer.request('GET', '/api/v1/auth/session')).json()).toBeNull()
     expect((await customer.request('POST', '/api/v1/auth/login', buyer)).statusCode).toBe(200)
   })
 
