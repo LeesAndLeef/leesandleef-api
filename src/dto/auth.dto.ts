@@ -31,3 +31,9 @@ export const logoutSchema = {
   summary: 'Log out (clears the session cookie)',
   response: { 204: z.undefined().describe('Logged out') },
 } satisfies FastifySchema
+
+export const sessionSchema = {
+  tags,
+  summary: 'The logged-in customer, or null without a valid session (never 401)',
+  response: { 200: accountSchema.nullable() },
+} satisfies FastifySchema

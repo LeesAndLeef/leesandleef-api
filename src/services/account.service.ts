@@ -29,6 +29,11 @@ export async function getAccount(db: DbOrTx, userId: string): Promise<Account> {
   return toAccount(await requireUser(db, userId))
 }
 
+export async function findAccount(db: DbOrTx, userId: string | null): Promise<Account | null> {
+  const user = userId ? await findUserById(db, userId) : undefined
+  return user ? toAccount(user) : null
+}
+
 export async function updateAccount(db: DbOrTx, userId: string, changes: AccountChanges): Promise<Account> {
   const { address, phone, ...names } = changes
   const columns = {

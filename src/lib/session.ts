@@ -16,4 +16,14 @@ export function endSession(reply: FastifyReply) {
   reply.clearCookie(SESSION_COOKIE, { path: '/' })
 }
 
+export async function sessionUserId(req: FastifyRequest) {
+  try {
+    return (await req.jwtVerify<{ sub: string }>()).sub
+  } catch {
+    return null
+  }
+}
+
+export const hasSessionCookie = (req: FastifyRequest) => Boolean(req.cookies[SESSION_COOKIE])
+
 export const currentUserId = (req: FastifyRequest) => req.user.sub
