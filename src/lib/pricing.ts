@@ -8,6 +8,7 @@ import {
   SHIP_DETAILS,
   SHIP_METHODS,
   SHIPPING_FEE,
+  SIGNATURE_NOTES,
 } from '../config/constants.ts'
 import type { CartItemSummary, CartLine, PricedLine, ShipMethod, ShipOption, Totals } from '../types/cart.ts'
 import type { CartItem, Freq, SellableOil } from '../types/content.ts'
@@ -61,6 +62,8 @@ export function priceLines(lines: CartLine[], items: Map<string, CartItem>): Pri
   return lines.map((line) => priceLine(line, items.get(line.id))).filter((l): l is PricedLine => l !== null)
 }
 
+export const needsAgeCheck = (lines: PricedLine[]) => lines.some((l) => l.isWine || l.isClub)
+
 const sum = (lines: PricedLine[]) => lines.reduce((a, l) => a + l.total, 0)
 
 export function computeTotals(lines: PricedLine[], promoRate: number): Totals {
@@ -89,6 +92,7 @@ export function computeTotals(lines: PricedLine[], promoRate: number): Totals {
     goodsAfter,
     shipping,
     total: roundMoney(goodsAfter + clubSum + shipping),
+    ageCheck: needsAgeCheck(lines),
   }
 }
 
@@ -98,9 +102,19 @@ const shipPrice: Record<ShipMethod, (shipping: number) => number> = {
   pick: () => 0,
 }
 
-export function shippingOptions({ shipping, total }: Pick<Totals, 'shipping' | 'total'>): ShipOption[] {
+const signatureNote = (ageCheck: boolean) => (ageCheck ? SIGNATURE_NOTES.adult : SIGNATURE_NOTES.none)
+
+const describeShipping = (id: ShipMethod, ageCheck: boolean) =>
+  id === 'std' ? `${SHIP_DETAILS.std.desc} · ${signatureNote(ageCheck)}` : SHIP_DETAILS[id].desc
+
+export function shippingOptions({
+  shipping,
+  total,
+  ageCheck,
+}: Pick<Totals, 'shipping' | 'total' | 'ageCheck'>): ShipOption[] {
   return SHIP_METHODS.map((id) => {
     const price = shipPrice[id](shipping)
-    return { id, ...SHIP_DETAILS[id], price, total: roundMoney(total - shipping + price) }
+    const desc = describeShipping(id, ageCheck)
+    return { id, ...SHIP_DETAILS[id], desc, price, total: roundMoney(total - shipping + price) }
   })
 }

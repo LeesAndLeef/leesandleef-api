@@ -1,16 +1,16 @@
 import type { FastifySchema } from 'fastify'
 import { z } from 'zod'
 import { ORDER_STATUSES, PAY_METHODS, SHIP_METHODS } from '../config/constants.ts'
-import { addressSchema, phone, text } from './account.dto.ts'
+import { addressSchema, personName, phone } from './account.dto.ts'
 import { pricedLineSchema } from './cart.dto.ts'
 
 export const placeOrderBody = z
   .object({
     details: z.object({
-      first: text(),
-      last: text(),
+      first: personName,
+      last: personName,
       phone: phone.optional(),
-      age: z.literal(true, { error: 'You must confirm you are 18 or older' }),
+      age: z.boolean().default(false).describe('18+ confirmation, required when the cart holds wine or a Club plan'),
       news: z.boolean().default(false),
     }),
     ship: z.enum(SHIP_METHODS),

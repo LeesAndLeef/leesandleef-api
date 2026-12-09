@@ -2,6 +2,7 @@ import { STATUS_CODES } from 'node:http'
 import type { FastifyError } from 'fastify'
 import fp from 'fastify-plugin'
 import { hasZodFastifySchemaValidationErrors } from 'fastify-type-provider-zod'
+import { HttpError } from '../utils/errors.ts'
 
 export const errorHandler = fp(
   async (app) => {
@@ -20,6 +21,7 @@ export const errorHandler = fp(
         statusCode,
         error: STATUS_CODES[statusCode] ?? 'Error',
         message: statusCode >= 500 ? 'Something went wrong' : error.message,
+        ...(error instanceof HttpError && error.issues && { issues: error.issues }),
       })
     })
   },

@@ -1,3 +1,4 @@
+import { AGE_CHECK_MESSAGE } from '../config/constants.ts'
 import type { Db } from '../db/client.ts'
 import type { PlaceOrderInput } from '../dto/order.dto.ts'
 import { newOrderNumber } from '../lib/orderNumber.ts'
@@ -32,6 +33,7 @@ function createOrder(db: Db, userId: string, state: CartState, input: PlaceOrder
     const settled = await settleCart(tx, state)
     const cart = await priceCart(tx, settled)
     if (cart.lines.length === 0) throw conflict('Your cart is empty')
+    if (cart.totals.ageCheck && !input.details.age) throw unprocessable(AGE_CHECK_MESSAGE, '/details/age')
     if (input.pay === 'bank' && !bankEnabled) throw unprocessable('Bank transfer isn’t available right now')
 
     const address = input.ship === 'pick' ? undefined : input.address

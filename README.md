@@ -106,11 +106,21 @@ The cart lives only in an httpOnly `cart` cookie, signed with `COOKIE_SECRET` so
 
 Every cart response is priced on the server with the shop rules from `src/lib/pricing.ts`: −10% on 6+ wine bottles, promo codes from the `promo_codes` table applied to goods after that discount, free EU shipping from €120 of goods (otherwise €9.90), Club plans excluded from discounts and shipping, one Club plan per cart, at most 24 of a product. Line keys are `id` or `id@option`.
 
+The age check only applies to wine: `totals.ageCheck` is `true` when the cart holds a wine or a Club plan. Then `POST /orders` needs `details.age: true`, otherwise it answers 422 "You must confirm you are 18 or older" with `issues: [{ path: "/details/age", message }]`, the same shape as a 400, so the form can show it on the checkbox. Standard delivery then reads "adult signature". An oil-only cart needs no confirmation, and standard delivery reads "no signature needed". Signup has no age check.
+
 Orders re-price the cart in the same transaction, so clients can't change totals.
 
 ## Accounts
 
-Browsing and the cart are public; checking out needs an account (🔒 in the table). `POST /auth/signup` and `/auth/login` set an httpOnly `session` cookie holding a JWT signed with `JWT_SECRET`, valid for 30 days; `/auth/logout` clears it. Passwords are hashed with scrypt. Protected routes answer 401 without a valid session. To find out whether someone is logged in, call `GET /auth/session`: it answers 200 with the account, or with `null` (clearing a stale cookie), so pages don't log a 401 on every load. The order email always goes to the account email, and each order saves its name, phone and delivery address back to the account to prefill the next checkout.
+Browsing and the cart are public; checking out needs an account (🔒 in the table). `POST /auth/signup` and `/auth/login` set an httpOnly `session` cookie holding a JWT signed with `JWT_SECRET`, valid for 30 days; `/auth/logout` clears it. Passwords are hashed with scrypt.
+
+The request schemas follow the storefront's form rules, with the lengths and patterns in `config/constants.ts`:
+
+- **Password** (signup and login): 8–50 characters with a lowercase letter, an uppercase letter, a number and a special character, and no spaces. Each missing rule comes back as its own message: "Add a lowercase letter", "Add an uppercase letter", "Add a number", "Add a special character", "Remove the spaces".
+- **First and last name** (signup, `PATCH /account`, order details): trimmed, 1–50 characters, starting with a letter and then only letters, spaces, hyphens, apostrophes and dots ("Use letters, spaces, hyphens and apostrophes only").
+- **Phone** (signup, account, order): empty, or 6–20 digits, spaces, brackets and hyphens with an optional leading `+`.
+
+Protected routes answer 401 without a valid session. To find out whether someone is logged in, call `GET /auth/session`: it answers 200 with the account, or with `null` (clearing a stale cookie), so pages don't log a 401 on every load. The order email always goes to the account email, and each order saves its name, phone and delivery address back to the account to prefill the next checkout.
 
 ## Payments
 
