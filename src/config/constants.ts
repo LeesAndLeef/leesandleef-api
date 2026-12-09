@@ -32,12 +32,25 @@ export const PAY_METHODS = ['card', 'wallet', 'bank'] as const
 export const ORDER_STATUSES = ['pending_payment', 'awaiting_transfer', 'paid', 'shipped', 'cancelled'] as const
 
 export const SHIP_DETAILS = {
-  std: { name: 'Standard courier', desc: 'Packed Friday · 2–5 working days · adult signature' },
-  sat: { name: 'Saturday delivery', desc: 'Major cities only · 08:00–14:00 window' },
-  pick: { name: 'Collect at the cellar', desc: 'Thu–Sat, 12:00–20:00 · we’ll pour you a glass' },
+  std: {
+    name: 'Standard courier',
+    desc: 'Packed Friday · 2–5 working days · adult signature',
+  },
+  sat: {
+    name: 'Saturday delivery',
+    desc: 'Major cities only · 08:00–14:00 window',
+  },
+  pick: {
+    name: 'Collect at the cellar',
+    desc: 'Thu–Sat, 12:00–20:00 · we’ll pour you a glass',
+  },
 } as const
 
-export const PAY_NAMES = { card: 'Card', wallet: 'Apple / Google Pay', bank: 'Bank transfer' } as const
+export const PAY_NAMES = {
+  card: 'Card',
+  wallet: 'Apple / Google Pay',
+  bank: 'Bank transfer',
+} as const
 
 export const CART_COOKIE = 'cart'
 export const SESSION_COOKIE = 'session'
@@ -45,6 +58,20 @@ export const COOKIE_MAX_AGE = 60 * 60 * 24 * 30
 export const MAX_COOKIE_LENGTH = 3800
 
 export const PASSWORD_MIN_LENGTH = 8
+export const PASSWORD_MAX_LENGTH = 50
+export const PASSWORD_RULES = [
+  { pattern: /\p{Ll}/u, message: 'Add a lowercase letter' },
+  { pattern: /\p{Lu}/u, message: 'Add an uppercase letter' },
+  { pattern: /\d/, message: 'Add a number' },
+  { pattern: /[^\p{L}\d\s]/u, message: 'Add a special character' },
+  { pattern: /^\S*$/, message: 'Remove the spaces' },
+] as const
+
+export const NAME_MAX_LENGTH = 50
+export const NAME_PATTERN = /^\p{L}[\p{L}\p{M}' \u2019.-]*$/u
+export const NAME_MESSAGE = 'Use letters, spaces, hyphens and apostrophes only'
+
+export const PHONE_PATTERN = /^\+?[\d ()-]{6,20}$/
 
 export const ORDER_NUMBER_PREFIX = 'LL-'
 

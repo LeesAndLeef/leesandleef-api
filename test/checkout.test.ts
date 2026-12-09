@@ -10,7 +10,7 @@ import * as t from '../src/db/schema.ts'
 
 const url = process.env.DATABASE_URL
 const webhookSecret = 'whsec_test_secret'
-const buyer = { email: 'buyer@example.com', password: 'correct horse battery', firstName: 'Test', lastName: 'Buyer' }
+const buyer = { email: 'buyer@example.com', password: 'Correct-Horse-9', firstName: 'Test', lastName: 'Buyer' }
 const other = { ...buyer, email: 'other@example.com' }
 const address = { street: 'Ulica 1', postcode: '52100', city: 'Pula', country: 'Croatia' }
 
@@ -116,7 +116,10 @@ describe.skipIf(!url)('accounts and checkout', () => {
     expect((await customer.request('GET', '/api/v1/auth/session')).json()).toMatchObject({ email: buyer.email })
 
     expect((await stranger.request('POST', '/api/v1/auth/signup', buyer)).statusCode).toBe(409)
-    const wrong = await stranger.request('POST', '/api/v1/auth/login', { email: buyer.email, password: 'nope' })
+    const wrong = await stranger.request('POST', '/api/v1/auth/login', {
+      email: buyer.email,
+      password: 'Wrong-Horse-9',
+    })
     expect(wrong.statusCode).toBe(401)
   })
 
