@@ -182,7 +182,8 @@ export const promoCodes = pgTable('promo_codes', {
 export const users = pgTable('users', {
   id: uuid().primaryKey().defaultRandom(),
   email: text().notNull().unique(),
-  passwordHash: text().notNull(),
+  passwordHash: text(),
+  googleId: text().unique(),
   firstName: text().notNull(),
   lastName: text().notNull(),
   phone: text(),

@@ -1,5 +1,6 @@
 import type { FastifyBaseLogger } from 'fastify'
 import type { Mailer } from '../adapters/email/mailer.adapter.ts'
+import type { OAuthProvider } from '../adapters/oauth/oauth.adapter.ts'
 import type { PaymentProvider } from '../adapters/payments/payment.adapter.ts'
 import type { Db } from '../db/client.ts'
 
@@ -16,10 +17,16 @@ export interface AppConfig {
   bank: BankDetails | null
 }
 
+export interface GoogleSignIn {
+  oauth: OAuthProvider
+  appUrl: string
+}
+
 export interface Deps {
   db: Db
   payments: PaymentProvider
   mailer: Mailer
+  google: GoogleSignIn | null
   config: AppConfig
   log: FastifyBaseLogger
 }

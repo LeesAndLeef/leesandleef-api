@@ -36,3 +36,35 @@ export const sessionSchema = {
   summary: 'The logged-in customer, or null without a valid session (never 401)',
   response: { 200: accountSchema.nullable() },
 } satisfies FastifySchema
+
+const redirect = { 302: z.undefined().describe('Redirect') }
+
+export const googleStartSchema = {
+  tags,
+  summary: 'Start “Continue with Google”: redirects to Google. 404 when Google sign-in is not configured',
+  querystring: z.object({
+    returnTo: z
+      .string()
+      .optional()
+      .describe('Storefront path to land on after signing in; must start with a single /. Defaults to /account'),
+  }),
+  response: { ...redirect, 404: z.object({ statusCode: z.number(), error: z.string(), message: z.string() }) },
+} satisfies FastifySchema
+
+export const googleCallbackSchema = {
+  tags,
+  summary:
+    'Google’s redirect target: sets the session cookie and redirects to the storefront, or to /login?authError=google',
+  querystring: z.object({
+    code: z.string().optional(),
+    state: z.string().optional(),
+    error: z.string().optional(),
+  }),
+  response: redirect,
+} satisfies FastifySchema
+
+export const providersSchema = {
+  tags,
+  summary: 'Which sign-in providers are configured, so the storefront only shows working buttons',
+  response: { 200: z.object({ google: z.boolean() }) },
+} satisfies FastifySchema

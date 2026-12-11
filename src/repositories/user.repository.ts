@@ -11,6 +11,11 @@ export async function findUserById(db: DbOrTx, id: string) {
   return row
 }
 
+export async function findUserByGoogleId(db: DbOrTx, googleId: string) {
+  const [row] = await db.select().from(t.users).where(eq(t.users.googleId, googleId))
+  return row
+}
+
 export async function findUserByEmail(db: DbOrTx, email: string) {
   const [row] = await db.select().from(t.users).where(eq(t.users.email, email))
   return row

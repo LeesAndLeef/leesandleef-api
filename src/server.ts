@@ -1,4 +1,5 @@
 import { createResendMailer } from './adapters/email/resend.adapter.ts'
+import { createGoogleOAuth } from './adapters/oauth/google.adapter.ts'
 import { createStripePayments } from './adapters/payments/stripe.adapter.ts'
 import { buildApp } from './app.ts'
 import { env } from './config/env.ts'
@@ -24,6 +25,17 @@ const app = await buildApp({
   mailer: env.RESEND_API_KEY
     ? createResendMailer({ apiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM, replyTo: env.EMAIL_REPLY_TO })
     : undefined,
+  google:
+    env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET && env.GOOGLE_REDIRECT_URI && env.APP_URL
+      ? {
+          oauth: createGoogleOAuth({
+            clientId: env.GOOGLE_CLIENT_ID,
+            clientSecret: env.GOOGLE_CLIENT_SECRET,
+            redirectUri: env.GOOGLE_REDIRECT_URI,
+          }),
+          appUrl: env.APP_URL,
+        }
+      : undefined,
   logger: env.NODE_ENV === 'development' ? { level: 'info' } : true,
 })
 
