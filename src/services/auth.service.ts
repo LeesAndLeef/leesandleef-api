@@ -3,7 +3,7 @@ import type { Db, DbOrTx } from '../db/client.ts'
 import { toAccount } from '../lib/mappers.ts'
 import { profileNames } from '../lib/oauth.ts'
 import { hashPassword, verifyPassword } from '../lib/password.ts'
-import { findUserByEmail, findUserByGoogleId, insertUser, updateUser } from '../repositories/user.repository.ts'
+import { findUserByEmail, findUserByGoogleId, insertUser } from '../repositories/user.repository.ts'
 import type { Account } from '../types/account.ts'
 import type { GoogleSignIn } from '../types/deps.ts'
 import { conflict, unauthorized } from '../utils/errors.ts'
@@ -52,17 +52,23 @@ async function findOrCreateGoogleUser(db: Db, profile: OAuthProfile) {
 
     const email = normalizeEmail(profile.email)
     const existing = await findUserByEmail(tx, email)
-    if (existing?.googleId) throw unauthorized('This email is linked to another Google account')
-    if (existing) return updateUser(tx, existing.id, { googleId: profile.id })
+    if (existing?.passwordHash) return 'password_account' as const
+    if (existing) throw unauthorized('This email is linked to another Google account')
 
     return insertUser(tx, { email, passwordHash: null, googleId: profile.id, phone: null, ...profileNames(profile) })
   })
 }
 
-export async function signInWithGoogle({ db, google }: { db: Db; google: GoogleSignIn }, code: string) {
+export type GoogleSignInResult = { account: Account } | { refused: 'password_account' }
+
+export async function signInWithGoogle(
+  { db, google }: { db: Db; google: GoogleSignIn },
+  code: string,
+): Promise<GoogleSignInResult> {
   const profile = await google.oauth.exchangeCode(code)
   if (!profile.emailVerified) throw unauthorized('Google has not verified this email')
   const user = await findOrCreateGoogleUser(db, profile)
+  if (user === 'password_account') return { refused: user }
   if (!user) throw unauthorized('Could not sign in with Google')
-  return toAccount(user)
+  return { account: toAccount(user) }
 }

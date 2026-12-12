@@ -41,6 +41,9 @@ describe('loginErrorUrl', () => {
       'http://shop.test/login?authError=google&returnTo=%2Fcheckout',
     )
     expect(loginErrorUrl('http://shop.test')).toBe('http://shop.test/login?authError=google')
+    expect(loginErrorUrl('http://shop.test', '/account', 'google_password')).toBe(
+      'http://shop.test/login?authError=google_password&returnTo=%2Faccount',
+    )
   })
 })
 

@@ -12,7 +12,9 @@ export function profileNames({ givenName, familyName, name, email }: OAuthProfil
   }
 }
 
-export function loginErrorUrl(appUrl: string, returnTo?: string) {
-  const query = new URLSearchParams({ authError: 'google', ...(returnTo && { returnTo }) })
+export type GoogleAuthError = 'google' | 'google_password'
+
+export function loginErrorUrl(appUrl: string, returnTo?: string, authError: GoogleAuthError = 'google') {
+  const query = new URLSearchParams({ authError, ...(returnTo && { returnTo }) })
   return `${appUrl}/login?${query}`
 }

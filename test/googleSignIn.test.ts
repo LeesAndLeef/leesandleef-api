@@ -188,20 +188,19 @@ describe.skipIf(!url)('Google sign-in', () => {
     expect(signup.json().message).toBe('This email signs in with Google')
   })
 
-  it('links Google to an existing password account with the same email', async () => {
-    const created = await app.inject({
+  it('never links Google to an account with a password, whose email nobody has verified', async () => {
+    await app.inject({
       method: 'POST',
       url: '/api/v1/auth/signup',
       payload: { email: linkEmail, password, firstName: 'Ivo', lastName: 'Horvat' },
     })
-    const res = await signIn(app, 'link')
-    expect(res.headers.location).toBe(`${appUrl}/account`)
-    expect(sessionOf(res)).not.toBe('')
+    const res = await signIn(app, 'link', '/checkout')
+    expect(res.statusCode).toBe(302)
+    expect(res.headers.location).toBe(`${appUrl}/login?authError=google_password&returnTo=%2Fcheckout`)
+    expect(sessionOf(res)).toBe('')
 
     const user = await userByEmail(linkEmail)
-    expect(user?.id).toBe(created.json().id)
-    expect(user?.googleId).toBe('g-link')
-    expect(user?.passwordHash).not.toBeNull()
+    expect(user?.googleId).toBeNull()
     const login = await app.inject({
       method: 'POST',
       url: '/api/v1/auth/login',

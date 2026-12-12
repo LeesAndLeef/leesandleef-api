@@ -8,7 +8,7 @@ import type {
   sessionSchema,
   signupSchema,
 } from '../dto/auth.dto.ts'
-import { loginErrorUrl, safeReturnTo } from '../lib/oauth.ts'
+import { type GoogleAuthError, loginErrorUrl, safeReturnTo } from '../lib/oauth.ts'
 import {
   endSession,
   hasSessionCookie,
@@ -64,13 +64,14 @@ export async function googleCallback(
   const { google } = req.server
   if (!google) throw notFound('Google sign-in is not configured')
   const saved = takeOAuthState(req, reply)
-  const fail = () => reply.redirect(loginErrorUrl(google.appUrl, saved?.returnTo))
+  const fail = (authError?: GoogleAuthError) => reply.redirect(loginErrorUrl(google.appUrl, saved?.returnTo, authError))
   const { code, state, error } = req.query
   if (!saved || error || !code || state !== saved.state) return fail()
 
   try {
-    const account = await auth.signInWithGoogle({ db: req.server.db, google }, code)
-    await startSession(req, reply, account.id)
+    const result = await auth.signInWithGoogle({ db: req.server.db, google }, code)
+    if ('refused' in result) return fail('google_password')
+    await startSession(req, reply, result.account.id)
     return reply.redirect(`${google.appUrl}${saved.returnTo}`)
   } catch (err) {
     req.log.warn({ err }, 'Google sign-in failed')
