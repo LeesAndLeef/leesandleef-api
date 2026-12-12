@@ -22,7 +22,19 @@ const profiles: Record<string, OAuthProfile> = {
   again: { id: 'g-new', email: 'renamed@example.com', emailVerified: true, givenName: 'Ana', familyName: 'Kos' },
   link: { id: 'g-link', email: 'GOOGLE-LINK@example.com', emailVerified: true, name: 'Ivo Horvat' },
   unverified: { id: 'g-unverified', email: 'unverified@example.com', emailVerified: false, name: 'No Body' },
+  twice: { id: 'g-twice', email: 'google-twice@example.com', emailVerified: true, givenName: 'Mia', familyName: 'Rus' },
 }
+
+const SIMULTANEOUS = 6
+let waiting: (() => void)[] = []
+
+const allArrived = () =>
+  new Promise<void>((resolve) => {
+    waiting.push(resolve)
+    if (waiting.length < SIMULTANEOUS) return
+    for (const release of waiting) release()
+    waiting = []
+  })
 
 const oauth: OAuthProvider = {
   name: 'google',
@@ -30,6 +42,7 @@ const oauth: OAuthProvider = {
   exchangeCode: async (code) => {
     const profile = profiles[code]
     if (!profile) throw new Error('invalid_grant')
+    if (code === 'twice') await allArrived()
     return profile
   },
 }
@@ -120,7 +133,7 @@ describe('Google sign-in without a database', () => {
 
 describe.skipIf(!url)('Google sign-in', () => {
   const { db, pool } = createDb(url ?? '')
-  const emails = [newEmail, linkEmail, 'renamed@example.com', 'unverified@example.com']
+  const emails = [newEmail, linkEmail, 'renamed@example.com', 'unverified@example.com', 'google-twice@example.com']
   let app: App
 
   const userByEmail = async (email: string) => (await db.select().from(t.users).where(eq(t.users.email, email)))[0]
@@ -207,6 +220,16 @@ describe.skipIf(!url)('Google sign-in', () => {
       payload: { email: linkEmail, password },
     })
     expect(login.statusCode).toBe(200)
+  })
+
+  it('signs in every tab when a new customer finishes Google sign-in several times at once', async () => {
+    const results = await Promise.all(Array.from({ length: SIMULTANEOUS }, () => signIn(app, 'twice')))
+    for (const res of results) {
+      expect(res.headers.location).toBe(`${appUrl}/account`)
+      expect(sessionOf(res)).not.toBe('')
+    }
+    const rows = await db.select().from(t.users).where(eq(t.users.googleId, 'g-twice'))
+    expect(rows).toHaveLength(1)
   })
 
   it('refuses an email Google has not verified, and a code Google rejects', async () => {

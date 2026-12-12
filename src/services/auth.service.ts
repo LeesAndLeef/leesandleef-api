@@ -52,10 +52,18 @@ async function findOrCreateGoogleUser(db: Db, profile: OAuthProfile) {
 
     const email = normalizeEmail(profile.email)
     const existing = await findUserByEmail(tx, email)
+    if (existing?.googleId === profile.id) return existing
     if (existing?.passwordHash) return 'password_account' as const
     if (existing) throw unauthorized('This email is linked to another Google account')
 
-    return insertUser(tx, { email, passwordHash: null, googleId: profile.id, phone: null, ...profileNames(profile) })
+    const created = await insertUser(tx, {
+      email,
+      passwordHash: null,
+      googleId: profile.id,
+      phone: null,
+      ...profileNames(profile),
+    })
+    return created ?? findUserByGoogleId(tx, profile.id)
   })
 }
 

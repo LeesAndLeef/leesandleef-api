@@ -22,7 +22,7 @@ export async function findUserByEmail(db: DbOrTx, email: string) {
 }
 
 export async function insertUser(db: DbOrTx, user: NewUser) {
-  const [row] = await db.insert(t.users).values(user).onConflictDoNothing({ target: t.users.email }).returning()
+  const [row] = await db.insert(t.users).values(user).onConflictDoNothing().returning()
   return row
 }
 
