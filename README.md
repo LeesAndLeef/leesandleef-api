@@ -36,6 +36,7 @@ GitHub Actions runs on every pull request and push to `main`:
 
 - `.github/workflows/ci.yml`: Biome and typecheck; tests against a fresh Postgres 17 after checking that `src/db/schema.ts` has no changes without a migration, migrating and seeding; build.
 - `.github/workflows/claude-code-review.yml`: Claude reviews each non-draft PR following `.claude/agents/code-reviewer.md` and comments on it. Needs the `CLAUDE_CODE_OAUTH_TOKEN` repository secret.
+- `.github/workflows/claude.yml`: a repo owner, member or collaborator who mentions `@claude` in a PR comment or review gets an answer from Claude, which can only read the code and the PR. Uses the same secret.
 - `.github/dependabot.yml`: weekly grouped updates for npm packages and GitHub Actions.
 
 ## Endpoints
