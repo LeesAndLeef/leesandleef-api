@@ -1,4 +1,5 @@
 import { createResendMailer } from './adapters/email/resend.adapter.ts'
+import { createTurnstileCheck } from './adapters/humanCheck/turnstile.adapter.ts'
 import { createGoogleOAuth } from './adapters/oauth/google.adapter.ts'
 import { createStripePayments } from './adapters/payments/stripe.adapter.ts'
 import { buildApp } from './app.ts'
@@ -25,6 +26,7 @@ const app = await buildApp({
   mailer: env.RESEND_API_KEY
     ? createResendMailer({ apiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM, replyTo: env.EMAIL_REPLY_TO })
     : undefined,
+  humanCheck: env.TURNSTILE_SECRET_KEY ? createTurnstileCheck({ secretKey: env.TURNSTILE_SECRET_KEY }) : undefined,
   google:
     env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET && env.GOOGLE_REDIRECT_URI && env.APP_URL
       ? {

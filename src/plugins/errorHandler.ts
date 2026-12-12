@@ -16,11 +16,12 @@ export const errorHandler = fp(
         })
       }
       const statusCode = typeof error.statusCode === 'number' && error.statusCode >= 400 ? error.statusCode : 500
+      const exposeMessage = error instanceof HttpError ? error.exposeMessage : statusCode < 500
       if (statusCode >= 500) req.log.error(error)
       return reply.code(statusCode).send({
         statusCode,
         error: STATUS_CODES[statusCode] ?? 'Error',
-        message: statusCode >= 500 ? 'Something went wrong' : error.message,
+        message: exposeMessage ? error.message : 'Something went wrong',
         ...(error instanceof HttpError && error.issues && { issues: error.issues }),
       })
     })

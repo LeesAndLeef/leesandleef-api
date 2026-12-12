@@ -23,6 +23,7 @@ const schema = z
     BANK_BENEFICIARY: optional(z.string()),
     BANK_IBAN: optional(z.string()),
     BANK_BIC: optional(z.string()),
+    TURNSTILE_SECRET_KEY: optional(z.string()),
     GOOGLE_CLIENT_ID: optional(z.string()),
     GOOGLE_CLIENT_SECRET: optional(z.string()),
     GOOGLE_REDIRECT_URI: optional(z.url()),
