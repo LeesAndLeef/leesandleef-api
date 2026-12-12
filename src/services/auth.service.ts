@@ -1,12 +1,14 @@
+import type { HumanCheck, HumanCheckInput } from '../adapters/humanCheck/humanCheck.adapter.ts'
 import type { OAuthProfile } from '../adapters/oauth/oauth.adapter.ts'
-import type { Db, DbOrTx } from '../db/client.ts'
+import { HUMAN_CHECK_FAILED, HUMAN_CHECK_UNAVAILABLE } from '../config/constants.ts'
+import type { Db } from '../db/client.ts'
 import { toAccount } from '../lib/mappers.ts'
 import { profileNames } from '../lib/oauth.ts'
 import { hashPassword, verifyPassword } from '../lib/password.ts'
 import { findUserByEmail, findUserByGoogleId, insertUser } from '../repositories/user.repository.ts'
 import type { Account } from '../types/account.ts'
 import type { GoogleSignIn } from '../types/deps.ts'
-import { conflict, unauthorized } from '../utils/errors.ts'
+import { conflict, forbidden, unauthorized, unavailable } from '../utils/errors.ts'
 
 export interface SignupInput {
   email: string
@@ -20,7 +22,23 @@ let dummyHash: Promise<string> | undefined
 
 const normalizeEmail = (email: string) => email.trim().toLowerCase()
 
-export async function signup(db: DbOrTx, input: SignupInput): Promise<Account> {
+interface AuthDeps {
+  db: Db
+  humanCheck: HumanCheck
+}
+
+async function confirmHuman(humanCheck: HumanCheck, proof: HumanCheckInput) {
+  const result = await humanCheck.verify(proof)
+  if (result === 'unavailable') throw unavailable(HUMAN_CHECK_UNAVAILABLE)
+  if (result === 'failed') throw forbidden(HUMAN_CHECK_FAILED)
+}
+
+export async function signup(
+  { db, humanCheck }: AuthDeps,
+  input: SignupInput,
+  proof: HumanCheckInput,
+): Promise<Account> {
+  await confirmHuman(humanCheck, proof)
   const user = await insertUser(db, {
     email: normalizeEmail(input.email),
     passwordHash: await hashPassword(input.password),
@@ -37,7 +55,12 @@ export async function signup(db: DbOrTx, input: SignupInput): Promise<Account> {
   )
 }
 
-export async function login(db: DbOrTx, input: { email: string; password: string }): Promise<Account> {
+export async function login(
+  { db, humanCheck }: AuthDeps,
+  input: { email: string; password: string },
+  proof: HumanCheckInput,
+): Promise<Account> {
+  await confirmHuman(humanCheck, proof)
   const user = await findUserByEmail(db, normalizeEmail(input.email))
   dummyHash ??= hashPassword('not-a-real-password')
   const valid = await verifyPassword(input.password, user?.passwordHash ?? (await dummyHash))

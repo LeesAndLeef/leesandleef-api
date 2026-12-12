@@ -68,8 +68,8 @@ Everything sits under `/api/v1`, except `/health` and `/webhooks/stripe`. Intera
 | PUT / DELETE | `/cart/promo`                     | `{ code }`, 422 if the code is unknown                                                                     |
 | PUT          | `/cart/gift-note`                 | `{ note }` (`null` clears it)                                                                              |
 | DELETE       | `/cart`                           | Empties the cart, keeps saved items                                                                        |
-| POST         | `/auth/signup`                    | `{ email, password, firstName, lastName, phone? }`, logs in, 409 if the email is taken                     |
-| POST         | `/auth/login`, `/auth/logout`     | `{ email, password }` / nothing                                                                            |
+| POST         | `/auth/signup`                    | `{ email, password, firstName, lastName, phone?, turnstileToken? }`, logs in, 409 if the email is taken    |
+| POST         | `/auth/login`, `/auth/logout`     | `{ email, password, turnstileToken? }` / nothing                                                           |
 | GET          | `/auth/providers`                 | `{ google }`: which sign-in buttons work                                                                   |
 | GET          | `/auth/google`                    | `?returnTo=/path`: redirects to Google (see Google sign-in), 404 if not set up                             |
 | GET          | `/auth/google/callback`           | Google comes back here; sets the session and redirects to the storefront                                   |
@@ -147,6 +147,23 @@ Set it up in the [Google Cloud console](https://console.cloud.google.com/apis/cr
 
 In development the callback goes through the storefront's `/api` proxy, so the `session` cookie lands on the storefront's origin like every other API call. Leave `GOOGLE_CLIENT_ID` empty to turn Google sign-in off.
 
+### Human check (Cloudflare Turnstile)
+
+`POST /auth/login` and `POST /auth/signup` take an optional `turnstileToken`, the token the [Turnstile](https://developers.cloudflare.com/turnstile/) widget gives the storefront's form. With `TURNSTILE_SECRET_KEY` set, the API confirms it with Cloudflare's `siteverify` (sending the token and the customer's IP, with a 5-second timeout) before it looks at the email or password, so bots calling the API directly are stopped too:
+
+- a missing, invalid, expired or already used token answers **403** "We couldn't confirm you're a person. Try again.";
+- if Cloudflare can't be reached or answers with an error, the API answers **503** "Try again in a moment." instead of letting the request through.
+
+The storefront can show both messages as they are. Leave `TURNSTILE_SECRET_KEY` empty to turn the check off (local development and tests). Google sign-in and `/newsletter` don't use it. Turnstile is free: create a widget under **Turnstile** in the Cloudflare dashboard; its site key goes to the storefront and its secret key here. For trying it out, Cloudflare has test secrets:
+
+| `TURNSTILE_SECRET_KEY`                | Every token                  |
+| ------------------------------------- | ---------------------------- |
+| `1x0000000000000000000000000000000AA` | passes                       |
+| `2x0000000000000000000000000000000AA` | fails (403)                  |
+| `3x0000000000000000000000000000000AA` | counts as already used (403) |
+
+Behind a proxy or load balancer, set Fastify's `trustProxy` so the IP sent to Cloudflare is the customer's, not the proxy's.
+
 ## Payments
 
 `POST /orders` stores the order and answers with the order and what the customer should do next:
@@ -186,7 +203,7 @@ src/
   dto/                 Zod schemas per route: params, query, body, responses (also feed /docs)
   services/            use cases and business rules; take the database or Deps, know nothing about HTTP
   repositories/        Drizzle queries, one file per table or aggregate
-  adapters/            outside services behind an interface: payments (Stripe, fake), email (Resend, log), sign-in (Google)
+  adapters/            outside services behind an interface: payments (Stripe, fake), email (Resend, log), sign-in (Google), human check (Turnstile, off)
   plugins/             Fastify plugins: dependencies, error handler, CORS, cookies, JWT auth, static assets, Swagger
   lib/                 domain logic without I/O: pricing, cart options, search, quiz scoring, order view, email templates
   utils/               generic helpers: errors, money, HTML escaping, null stripping

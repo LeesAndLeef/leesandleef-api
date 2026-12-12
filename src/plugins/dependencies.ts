@@ -1,6 +1,8 @@
 import fp from 'fastify-plugin'
 import { createLogMailer } from '../adapters/email/log.adapter.ts'
 import type { Mailer } from '../adapters/email/mailer.adapter.ts'
+import type { HumanCheck } from '../adapters/humanCheck/humanCheck.adapter.ts'
+import { createNoHumanCheck } from '../adapters/humanCheck/off.adapter.ts'
 import { createFakePayments } from '../adapters/payments/fake.adapter.ts'
 import type { PaymentProvider } from '../adapters/payments/payment.adapter.ts'
 import type { Db } from '../db/client.ts'
@@ -11,17 +13,20 @@ export interface DependenciesOptions {
   config: AppConfig
   payments?: PaymentProvider
   mailer?: Mailer
+  humanCheck?: HumanCheck
   google?: GoogleSignIn
 }
 
 export const dependencies = fp<DependenciesOptions>(
-  async (app, { db, config, payments, mailer, google }) => {
+  async (app, { db, config, payments, mailer, humanCheck, google }) => {
     app.decorate('db', db)
     app.decorate('config', config)
     app.decorate('payments', payments ?? createFakePayments())
     app.decorate('mailer', mailer ?? createLogMailer(app.log))
+    app.decorate('humanCheck', humanCheck ?? createNoHumanCheck())
     app.decorate('google', google ?? null)
     if (!payments) app.log.warn('No STRIPE_SECRET_KEY: card payments are faked and succeed immediately')
+    if (!humanCheck) app.log.warn('No TURNSTILE_SECRET_KEY: login and signup skip the human check')
   },
   { name: 'dependencies' },
 )

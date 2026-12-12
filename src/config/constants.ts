@@ -65,6 +65,10 @@ export const OAUTH_STATE_COOKIE = 'oauth_state'
 export const OAUTH_STATE_MAX_AGE = 60 * 10
 export const DEFAULT_RETURN_TO = '/account'
 
+export const HUMAN_CHECK_TOKEN_MAX_LENGTH = 2048
+export const HUMAN_CHECK_FAILED = "We couldn't confirm you're a person. Try again."
+export const HUMAN_CHECK_UNAVAILABLE = 'Try again in a moment.'
+
 export const PASSWORD_MIN_LENGTH = 8
 export const PASSWORD_MAX_LENGTH = 50
 export const PASSWORD_RULES = [

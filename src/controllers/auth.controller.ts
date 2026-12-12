@@ -23,13 +23,15 @@ import type { Reply, Request } from '../types/http.ts'
 import { notFound } from '../utils/errors.ts'
 
 export async function signup(req: Request<typeof signupSchema>, reply: Reply<typeof signupSchema>) {
-  const account = await auth.signup(req.server.db, req.body)
+  const { turnstileToken, ...input } = req.body
+  const account = await auth.signup(req.server, input, { token: turnstileToken, remoteIp: req.ip })
   await startSession(req, reply, account.id)
   return reply.code(201).send(account)
 }
 
 export async function login(req: Request<typeof loginSchema>, reply: Reply<typeof loginSchema>) {
-  const account = await auth.login(req.server.db, req.body)
+  const { turnstileToken, ...input } = req.body
+  const account = await auth.login(req.server, input, { token: turnstileToken, remoteIp: req.ip })
   await startSession(req, reply, account.id)
   return account
 }
