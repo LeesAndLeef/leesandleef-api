@@ -61,6 +61,10 @@ export const SESSION_COOKIE = 'session'
 export const COOKIE_MAX_AGE = 60 * 60 * 24 * 30
 export const MAX_COOKIE_LENGTH = 3800
 
+export const OAUTH_STATE_COOKIE = 'oauth_state'
+export const OAUTH_STATE_MAX_AGE = 60 * 10
+export const DEFAULT_RETURN_TO = '/account'
+
 export const PASSWORD_MIN_LENGTH = 8
 export const PASSWORD_MAX_LENGTH = 50
 export const PASSWORD_RULES = [

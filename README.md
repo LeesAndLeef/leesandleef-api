@@ -70,6 +70,9 @@ Everything sits under `/api/v1`, except `/health` and `/webhooks/stripe`. Intera
 | DELETE       | `/cart`                           | Empties the cart, keeps saved items                                                                        |
 | POST         | `/auth/signup`                    | `{ email, password, firstName, lastName, phone? }`, logs in, 409 if the email is taken                     |
 | POST         | `/auth/login`, `/auth/logout`     | `{ email, password }` / nothing                                                                            |
+| GET          | `/auth/providers`                 | `{ google }`: which sign-in buttons work                                                                   |
+| GET          | `/auth/google`                    | `?returnTo=/path`: redirects to Google (see Google sign-in), 404 if not set up                             |
+| GET          | `/auth/google/callback`           | Google comes back here; sets the session and redirects to the storefront                                   |
 | GET          | `/auth/session`                   | the logged-in account or `null`, never 401: use it to check the login state                                |
 | GET / PATCH  | `/account` 🔒                     | `{ firstName?, lastName?, phone?, address? }`                                                              |
 | POST         | `/orders` 🔒                      | `{ details, ship, address?, pay }` → `{ order, payment }` (see Payments)                                   |
@@ -123,6 +126,27 @@ The request schemas follow the storefront's form rules, with the lengths and pat
 
 Protected routes answer 401 without a valid session. To find out whether someone is logged in, call `GET /auth/session`: it answers 200 with the account, or with `null` (clearing a stale cookie), so pages don't log a 401 on every load. The order email always goes to the account email, and each order saves its name, phone and delivery address back to the account to prefill the next checkout.
 
+### Google sign-in
+
+"Continue with Google" is a plain link to `GET /api/v1/auth/google?returnTo=/checkout`; the API runs the whole OAuth flow and the storefront never sees a Google token or the client secret.
+
+1. `/auth/google` keeps a random `state` and the `returnTo` path in a signed, httpOnly `oauth_state` cookie for 10 minutes, and redirects to Google. `returnTo` must start with a single `/`; anything else becomes `/account`.
+2. Google sends the customer back to `/auth/google/callback`. The API checks `state` against the cookie and clears it, exchanges the code, and verifies the ID token's signature, audience, issuer and expiry, and that Google has verified the email.
+3. The account is found by Google id, else created with the Google name, no phone and no password. If an account with a password already has that email, Google is not linked to it, because password signup doesn't prove anyone owns the email: whoever made it could otherwise keep a way into the account the Google user goes on to fill. The callback then redirects to `APP_URL/login?authError=google_password&returnTo=…`, so the storefront can ask the customer to log in with their password. The API sets the same `session` cookie as `/auth/login` and redirects to `APP_URL` + `returnTo`.
+
+If anything else goes wrong (the customer cancels, the state doesn't match, the cookie expired, Google refuses the code), the callback redirects to `APP_URL/login?authError=google&returnTo=…` instead of showing an error. `GET /auth/providers` answers `{ google: true }` only when Google is configured, so the storefront can hide the button. An account created with Google has no password: `/auth/login` answers it with the usual 401, and `/auth/signup` with its email answers 409 "This email signs in with Google".
+
+Set it up in the [Google Cloud console](https://console.cloud.google.com/apis/credentials): configure the OAuth consent screen (scopes `openid`, `email`, `profile`), then **Create credentials → OAuth client ID → Web application**, and add the callback under **Authorized redirect URIs**. Then set:
+
+| Variable               | Development                                         | Production                                  |
+| ---------------------- | --------------------------------------------------- | ------------------------------------------- |
+| `GOOGLE_CLIENT_ID`     | from the OAuth client                               | from the OAuth client                       |
+| `GOOGLE_CLIENT_SECRET` | from the OAuth client                               | from the OAuth client                       |
+| `GOOGLE_REDIRECT_URI`  | `http://localhost:5173/api/v1/auth/google/callback` | API origin + `/api/v1/auth/google/callback` |
+| `APP_URL`              | `http://localhost:5173`                             | the storefront origin                       |
+
+In development the callback goes through the storefront's `/api` proxy, so the `session` cookie lands on the storefront's origin like every other API call. Leave `GOOGLE_CLIENT_ID` empty to turn Google sign-in off.
+
 ## Payments
 
 `POST /orders` stores the order and answers with the order and what the customer should do next:
@@ -162,7 +186,7 @@ src/
   dto/                 Zod schemas per route: params, query, body, responses (also feed /docs)
   services/            use cases and business rules; take the database or Deps, know nothing about HTTP
   repositories/        Drizzle queries, one file per table or aggregate
-  adapters/            outside services behind an interface: payments (Stripe, fake), email (Resend, log)
+  adapters/            outside services behind an interface: payments (Stripe, fake), email (Resend, log), sign-in (Google)
   plugins/             Fastify plugins: dependencies, error handler, CORS, cookies, JWT auth, static assets, Swagger
   lib/                 domain logic without I/O: pricing, cart options, search, quiz scoring, order view, email templates
   utils/               generic helpers: errors, money, HTML escaping, null stripping

@@ -23,6 +23,10 @@ const schema = z
     BANK_BENEFICIARY: optional(z.string()),
     BANK_IBAN: optional(z.string()),
     BANK_BIC: optional(z.string()),
+    GOOGLE_CLIENT_ID: optional(z.string()),
+    GOOGLE_CLIENT_SECRET: optional(z.string()),
+    GOOGLE_REDIRECT_URI: optional(z.url()),
+    APP_URL: optional(z.url().transform((url) => url.replace(/\/+$/, ''))),
   })
   .superRefine((env, ctx) => {
     const require = (key: keyof typeof env, reason: string) => {
@@ -30,6 +34,11 @@ const schema = z
     }
     if (env.STRIPE_SECRET_KEY) require('STRIPE_WEBHOOK_SECRET', 'when STRIPE_SECRET_KEY is set')
     if (env.BANK_IBAN) require('BANK_BENEFICIARY', 'when BANK_IBAN is set')
+    if (env.GOOGLE_CLIENT_ID) {
+      for (const key of ['GOOGLE_CLIENT_SECRET', 'GOOGLE_REDIRECT_URI', 'APP_URL'] as const) {
+        require(key, 'when GOOGLE_CLIENT_ID is set')
+      }
+    }
     if (env.NODE_ENV === 'production') {
       require('STRIPE_SECRET_KEY', 'in production')
       require('RESEND_API_KEY', 'in production')

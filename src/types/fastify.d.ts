@@ -4,13 +4,14 @@ import type { FastifyRequest } from 'fastify'
 import type { Mailer } from '../adapters/email/mailer.adapter.ts'
 import type { PaymentProvider } from '../adapters/payments/payment.adapter.ts'
 import type { Db } from '../db/client.ts'
-import type { AppConfig } from './deps.ts'
+import type { AppConfig, GoogleSignIn } from './deps.ts'
 
 declare module 'fastify' {
   interface FastifyInstance {
     db: Db
     payments: PaymentProvider
     mailer: Mailer
+    google: GoogleSignIn | null
     config: AppConfig
     authenticate: (req: FastifyRequest) => Promise<void>
   }
