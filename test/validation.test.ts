@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { PHONE_MESSAGE } from '../src/config/constants.ts'
 import { updateAccountSchema } from '../src/dto/account.dto.ts'
 import { loginSchema, signupSchema } from '../src/dto/auth.dto.ts'
 import { placeOrderBody } from '../src/dto/order.dto.ts'
@@ -12,6 +13,7 @@ const messages = (result: { success: boolean; error?: { issues: { message: strin
 const passwordErrors = (password: string) => messages(signupSchema.body.safeParse({ ...signup, password }))
 const nameErrors = (firstName: string) => messages(signupSchema.body.safeParse({ ...signup, firstName }))
 const phoneValid = (phone: string) => signupSchema.body.safeParse({ ...signup, phone }).success
+const storedPhone = (phone: string) => signupSchema.body.parse({ ...signup, phone }).phone
 
 describe('password rules', () => {
   it('accepts a password with every kind of character, including non-Latin letters', () => {
@@ -68,17 +70,35 @@ describe('name rules', () => {
 })
 
 describe('phone rules', () => {
-  it('accepts an empty phone or 6 to 20 digits, spaces, brackets and hyphens', () => {
-    for (const phone of ['', '   ', '+385 1 234', '(052) 123-456', '123456']) expect(phoneValid(phone)).toBe(true)
+  it('accepts an empty phone or a complete international number', () => {
+    for (const phone of ['', '   ', '+385 91 234 5678', '+385912345678', '+44 7400 123456', '+49 1512 3456789'])
+      expect(phoneValid(phone)).toBe(true)
   })
 
-  it('rejects letters, short and long numbers and a plus in the middle', () => {
-    for (const phone of ['12345', '1'.repeat(21), '+385 abc 123', '385+123456']) expect(phoneValid(phone)).toBe(false)
+  it('rejects numbers too short or too long for their country, without a country code, or not numbers', () => {
+    for (const phone of ['+385 91 23', '+385 91 234 5678 999', '123456', 'abc']) expect(phoneValid(phone)).toBe(false)
   })
 
-  it('checks phones on the account and on orders, and still lets the account clear it', () => {
+  it('reports the rule under the phone field', () => {
+    const issues = signupSchema.body.safeParse({ ...signup, phone: '123456' }).error?.issues ?? []
+    expect(issues.map(({ path, message }) => ({ path, message }))).toEqual([
+      { path: ['phone'], message: PHONE_MESSAGE },
+    ])
+  })
+
+  it('stores numbers in international format', () => {
+    expect(storedPhone('+385912345678')).toBe('+385 91 234 5678')
+    expect(storedPhone(' +44 7400 123456 ')).toBe('+44 7400 123456')
+    expect(storedPhone('')).toBe('')
+  })
+
+  it('checks and formats phones on the account and on orders, and still lets the account clear it', () => {
     expect(updateAccountSchema.body.safeParse({ phone: 'call me' }).success).toBe(false)
-    expect(updateAccountSchema.body.safeParse({ phone: null }).success).toBe(true)
+    expect(updateAccountSchema.body.safeParse({ phone: null }).data).toEqual({ phone: null })
+    expect(updateAccountSchema.body.safeParse({ phone: '+385912345678' }).data).toEqual({ phone: '+385 91 234 5678' })
     expect(placeOrderBody.safeParse({ ...order, details: { ...order.details, phone: 'x' } }).success).toBe(false)
+    expect(
+      placeOrderBody.parse({ ...order, details: { ...order.details, phone: '+385912345678' } }).details.phone,
+    ).toBe('+385 91 234 5678')
   })
 })

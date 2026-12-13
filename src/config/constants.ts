@@ -83,7 +83,7 @@ export const NAME_MAX_LENGTH = 50
 export const NAME_PATTERN = /^\p{L}[\p{L}\p{M}' \u2019.-]*$/u
 export const NAME_MESSAGE = 'Use letters, spaces, hyphens and apostrophes only'
 
-export const PHONE_PATTERN = /^\+?[\d ()-]{6,20}$/
+export const PHONE_MESSAGE = 'Enter the full number for the country you picked.'
 
 export const ORDER_NUMBER_PREFIX = 'LL-'
 

@@ -122,7 +122,7 @@ The request schemas follow the storefront's form rules, with the lengths and pat
 
 - **Password** (signup and login): 8–50 characters with a lowercase letter, an uppercase letter, a number and a special character, and no spaces. Each missing rule comes back as its own message: "Add a lowercase letter", "Add an uppercase letter", "Add a number", "Add a special character", "Remove the spaces".
 - **First and last name** (signup, `PATCH /account`, order details): trimmed, 1–50 characters, starting with a letter and then only letters, spaces, hyphens, apostrophes and dots ("Use letters, spaces, hyphens and apostrophes only").
-- **Phone** (signup, account, order): empty, or 6–20 digits, spaces, brackets and hyphens with an optional leading `+`.
+- **Phone** (signup, account, order): empty, or a complete international number with `+` and the country code, checked with libphonenumber-js. Numbers are stored in international format, such as `+380 91 234 5678`.
 
 Protected routes answer 401 without a valid session. To find out whether someone is logged in, call `GET /auth/session`: it answers 200 with the account, or with `null` (clearing a stale cookie), so pages don't log a 401 on every load. The order email always goes to the account email, and each order saves its name, phone and delivery address back to the account to prefill the next checkout.
 
