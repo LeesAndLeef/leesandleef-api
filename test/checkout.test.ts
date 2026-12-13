@@ -171,8 +171,8 @@ describe.skipIf(!url)('accounts and checkout', () => {
     const orders = (await customer.request('GET', '/api/v1/orders')).json()
     expect(orders.map((order: { id: string }) => order.id)).toEqual([orderId])
 
-    const updated = await customer.request('PATCH', '/api/v1/account', { phone: '+385 1 234', address: null })
-    expect(updated.json()).toMatchObject({ phone: '+385 1 234', address: null })
+    const updated = await customer.request('PATCH', '/api/v1/account', { phone: '+38512345678', address: null })
+    expect(updated.json()).toMatchObject({ phone: '+385 1 2345 678', address: null })
   })
 
   it('hides orders from other accounts and logs out', async () => {
