@@ -90,3 +90,21 @@ export const getOrderSchema = {
   params: z.object({ id: z.uuid() }),
   response: { 200: orderSchema },
 } satisfies FastifySchema
+
+export const payOrderSchema = {
+  tags: ['orders'],
+  security,
+  summary:
+    'Pay one of your unpaid (pending_payment) orders at its stored total. Re-checks stock and reuses the Stripe payment, or starts a new one if Stripe cancelled it. 404 if it isn’t yours, 409 if it is paid or cancelled or an item is no longer available',
+  params: z.object({ id: z.uuid() }),
+  response: { 200: placedOrderSchema },
+} satisfies FastifySchema
+
+export const cancelOrderSchema = {
+  tags: ['orders'],
+  security,
+  summary:
+    'Cancel one of your unpaid (pending_payment) orders and its Stripe payment. 404 if it isn’t yours, 409 if it is paid, cancelled or its payment is processing',
+  params: z.object({ id: z.uuid() }),
+  response: { 200: orderSchema },
+} satisfies FastifySchema

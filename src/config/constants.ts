@@ -85,6 +85,11 @@ export const NAME_MESSAGE = 'Use letters, spaces, hyphens and apostrophes only'
 
 export const PHONE_MESSAGE = 'Enter the full number for the country you picked.'
 
+export const ORDER_ALREADY_PAID = 'This order is already paid'
+export const ORDER_CANCELLED = 'This order is cancelled'
+export const ORDER_AWAITING_TRANSFER = 'This order is waiting for a bank transfer'
+export const PAYMENT_PROCESSING = 'This payment is being processed and can’t be cancelled'
+
 export const ORDER_NUMBER_PREFIX = 'LL-'
 
 export const CURRENCY = 'EUR'

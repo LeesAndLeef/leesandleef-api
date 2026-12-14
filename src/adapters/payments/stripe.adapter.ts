@@ -9,6 +9,9 @@ function toStatus(intent: Stripe.PaymentIntent): Payment['status'] {
   return 'pending'
 }
 
+const cannotCancel = (error: unknown) =>
+  error instanceof Stripe.errors.StripeInvalidRequestError && error.code === 'payment_intent_unexpected_state'
+
 const toPayment = (intent: Stripe.PaymentIntent) => ({
   id: intent.id,
   clientSecret: intent.client_secret,
@@ -28,7 +31,7 @@ export function createStripePayments({
   return {
     name: 'stripe',
 
-    async createPayment({ orderId, orderNumber, amountCents }) {
+    async createPayment({ orderId, orderNumber, amountCents, replaces }) {
       const intent = await stripe.paymentIntents.create(
         {
           amount: amountCents,
@@ -37,13 +40,22 @@ export function createStripePayments({
           description: `Lees & Leaf order ${orderNumber}`,
           metadata: { orderId, orderNumber },
         },
-        { idempotencyKey: `order-${orderId}` },
+        { idempotencyKey: replaces ? `order-${orderId}-${replaces}` : `order-${orderId}` },
       )
       return toPayment(intent)
     },
 
     async retrievePayment(paymentId) {
       return toPayment(await stripe.paymentIntents.retrieve(paymentId))
+    },
+
+    async cancelPayment(paymentId) {
+      try {
+        return toPayment(await stripe.paymentIntents.cancel(paymentId))
+      } catch (error) {
+        if (cannotCancel(error)) return toPayment(await stripe.paymentIntents.retrieve(paymentId))
+        throw error
+      }
     },
 
     parseWebhook(payload, signature): PaymentEvent | null {

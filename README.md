@@ -78,6 +78,8 @@ Everything sits under `/api/v1`, except `/health` and `/webhooks/stripe`. Intera
 | POST         | `/orders` 🔒                      | `{ details, ship, address?, pay }` → `{ order, payment }` (see Payments)                                   |
 | GET          | `/orders` 🔒                      | Your orders, newest first                                                                                  |
 | GET          | `/orders/:id` 🔒                  | One of your orders; re-checks a pending card payment                                                       |
+| POST         | `/orders/:id/payment` 🔒          | Pay one of your unpaid orders → `{ order, payment }` (see Payments)                                        |
+| POST         | `/orders/:id/cancel` 🔒           | Cancel one of your unpaid orders → the order                                                               |
 | POST         | `/newsletter`                     | `{ email, source? }`                                                                                       |
 
 ## Catalog filters
@@ -168,9 +170,16 @@ Behind a proxy or load balancer, set Fastify's `trustProxy` so the IP sent to Cl
 
 `POST /orders` stores the order and answers with the order and what the customer should do next:
 
-- **Card or Apple / Google Pay** (`pay: 'card' | 'wallet'`): the order is `pending_payment` and `payment` is `{ method: 'stripe', clientSecret }`. Mount Stripe's Payment Element with that secret and call `stripe.confirmPayment()`; it offers cards and wallets by itself. The cart stays as it is until payment succeeds, so a declined card loses nothing. When Stripe sends `payment_intent.succeeded` to the webhook, the API checks the amount, marks the order `paid` and sends the confirmation email. The cart cookie remembers the pending order, so the next cart request from that browser empties it. After `confirmPayment()` the frontend can call `GET /orders/:id`, which also asks Stripe directly in case the webhook hasn't arrived yet.
+- **Card or Apple / Google Pay** (`pay: 'card' | 'wallet'`): the order is `pending_payment` and `payment` is `{ method: 'stripe', clientSecret }`. The storefront uses Stripe's deferred Payment Element: it mounts without a secret and passes `clientSecret` to `stripe.confirmPayment()`, which offers cards and wallets by itself. The cart stays as it is until payment succeeds, so a declined card loses nothing. When Stripe sends `payment_intent.succeeded` to the webhook, the API checks the amount, marks the order `paid` and sends the confirmation email. The cart cookie remembers the pending order, so the next cart request from that browser empties it. After `confirmPayment()` the frontend can call `GET /orders/:id`, which also asks Stripe directly in case the webhook hasn't arrived yet.
 - **Bank transfer** (`pay: 'bank'`): the order is `awaiting_transfer`, the cart is emptied, and `payment` is `{ method: 'bank', beneficiary, iban, bic?, reference, amount }`. The same details go out by email. Turn the option off by leaving `BANK_IBAN` empty.
 - **No Stripe keys** (development): card orders are paid on the spot and `payment` is `{ method: 'none' }`.
+
+Unpaid card orders stay payable, and nothing cancels or expires them by itself:
+
+- **Same checkout again:** when the cart cookie points to the customer's `pending_payment` order and `POST /orders` asks for exactly the same lines, details, delivery, address and total, it returns that order and its payment instead of creating a new one. It asks Stripe first: if the order was paid in the meantime, the cart empties and the request answers 409 "Your cart is empty". If anything differs, it creates a new order and leaves the old one payable.
+- **`POST /orders/:id/payment`** pays an older unpaid order at the total the customer accepted, without re-pricing, and answers like `POST /orders`. It checks with Stripe first and answers 409 "This order is already paid" or "This order is cancelled" when it can't be paid. If an item is sold out (`left`), it answers 409 "<item> is no longer available" and leaves the order as it is. It reuses the order's Stripe payment, or starts a new one when Stripe has cancelled it. Paying the cart's own pending order empties the cart once it's paid; paying any other order leaves the cart alone.
+- **`POST /orders/:id/cancel`** cancels an unpaid order: it cancels the Stripe payment so it can't be charged later, marks the order `cancelled`, and if it was the cart's pending order, the cart becomes a normal cart again with its lines. It answers 409 when the order is already paid or cancelled, or when the payment is still processing.
+- Both answer 404 for orders of other accounts. A `payment_intent.canceled` webhook doesn't cancel the order: a new payment can still be started for it.
 
 Statuses: `pending_payment`, `awaiting_transfer`, `paid`, `shipped`, `cancelled`. The confirmation email is sent once per order, even when Stripe retries a webhook.
 

@@ -13,13 +13,7 @@ export async function confirmPayment(deps: Deps, paymentId: string, amountCents:
   if (paid) await sendOrderConfirmation(deps, order.id)
 }
 
-export async function cancelPayment(deps: Deps, paymentId: string) {
-  const order = await findOrderByPayment(deps.db, paymentId)
-  if (order) await transition(deps.db, order.id, 'pending_payment', 'cancelled')
-}
-
 export async function syncPayment(deps: Deps, paymentId: string) {
   const payment = await deps.payments.retrievePayment(paymentId)
   if (payment.status === 'succeeded') await confirmPayment(deps, payment.id, payment.amountCents)
-  if (payment.status === 'canceled') await cancelPayment(deps, payment.id)
 }

@@ -7,14 +7,18 @@ export function createFakePayments(): PaymentProvider {
   return {
     name: 'fake',
 
-    async createPayment({ orderId, amountCents }) {
-      const id = `fake_${orderId}`
+    async createPayment({ orderId, amountCents, replaces }) {
+      const id = replaces ? `fake_${orderId}_${replaces}` : `fake_${orderId}`
       amounts.set(id, amountCents)
       return { id, clientSecret: null, status: 'succeeded' }
     },
 
     async retrievePayment(paymentId) {
       return { id: paymentId, clientSecret: null, status: 'succeeded', amountCents: amounts.get(paymentId) ?? 0 }
+    },
+
+    async cancelPayment(paymentId) {
+      return this.retrievePayment(paymentId)
     },
 
     parseWebhook() {
