@@ -1,6 +1,6 @@
 # Lees & Leaf API
 
-Backend for the Lees & Leaf storefront (`../leesandleef-ui`), a natural wine and olive oil shop. It serves the catalog, prices carts kept in a signed cookie, runs customer accounts (JWT in a cookie), takes orders and payments (Stripe or bank transfer), and sends order emails.
+Backend for the Lees & Leaf storefront (`../leesandleef-ui`), a natural wine and olive oil shop. It serves the catalog, prices carts kept in a signed cookie, runs customer accounts (JWT in a cookie), takes orders and card payments (Stripe), and sends order emails.
 
 - Fastify 5, Zod 4 (`fastify-type-provider-zod`), PostgreSQL with Drizzle ORM, Stripe, Resend, TypeScript run by tsx, yarn 4 (`nodeLinker: node-modules`), Vitest, Biome.
 - ESM with `.ts` extensions in relative imports (`rewriteRelativeImportExtensions`). Use `import type` for types.

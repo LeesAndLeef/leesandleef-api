@@ -5,7 +5,7 @@ import { loginSchema, signupSchema } from '../src/dto/auth.dto.ts'
 import { placeOrderBody } from '../src/dto/order.dto.ts'
 
 const signup = { email: 'a@example.com', password: 'Olive-Oil-7', firstName: 'Ana', lastName: 'Kos' }
-const order = { details: { first: 'Ana', last: 'Kos' }, ship: 'pick', pay: 'bank' }
+const order = { details: { first: 'Ana', last: 'Kos' }, ship: 'pick', pay: 'card' }
 
 const messages = (result: { success: boolean; error?: { issues: { message: string }[] } }) =>
   result.error?.issues.map((issue) => issue.message) ?? []
@@ -97,6 +97,7 @@ describe('phone rules', () => {
     expect(updateAccountSchema.body.safeParse({ phone: null }).data).toEqual({ phone: null })
     expect(updateAccountSchema.body.safeParse({ phone: '+385912345678' }).data).toEqual({ phone: '+385 91 234 5678' })
     expect(placeOrderBody.safeParse({ ...order, details: { ...order.details, phone: 'x' } }).success).toBe(false)
+    expect(placeOrderBody.safeParse({ ...order, pay: 'bank' }).success).toBe(false)
     expect(
       placeOrderBody.parse({ ...order, details: { ...order.details, phone: '+385912345678' } }).details.phone,
     ).toBe('+385 91 234 5678')

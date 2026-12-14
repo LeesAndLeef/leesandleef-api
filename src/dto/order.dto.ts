@@ -52,14 +52,6 @@ export const orderSchema = z.object({
 
 export const paymentSchema = z.discriminatedUnion('method', [
   z.object({ method: z.literal('stripe'), clientSecret: z.string() }),
-  z.object({
-    method: z.literal('bank'),
-    beneficiary: z.string(),
-    iban: z.string(),
-    bic: z.string().optional(),
-    reference: z.string(),
-    amount: z.number(),
-  }),
   z.object({ method: z.literal('none') }),
 ])
 
@@ -71,7 +63,7 @@ export const placeOrderSchema = {
   tags: ['orders'],
   security,
   summary:
-    'Place an order from the cart cookie (login required). Card and wallet orders return a Stripe client secret and keep the cart until payment succeeds; bank orders return transfer details',
+    'Place an order from the cart cookie (login required). Card and wallet orders return a Stripe client secret and keep the cart until payment succeeds. The same checkout placed again returns the same unpaid order',
   body: placeOrderBody,
   response: { 201: placedOrderSchema },
 } satisfies FastifySchema

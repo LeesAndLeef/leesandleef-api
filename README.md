@@ -1,6 +1,6 @@
 # Lees & Leaf API
 
-Backend for the [Lees & Leaf storefront](../leesandleef-ui). It serves the catalog, prices carts on the server, runs customer accounts, takes orders and payments (Stripe or bank transfer), sends order emails, and records newsletter signups and cellar visit requests.
+Backend for the [Lees & Leaf storefront](../leesandleef-ui). It serves the catalog, prices carts on the server, runs customer accounts, takes orders and card payments through Stripe, sends order emails, and records newsletter signups and cellar visit requests.
 
 Fastify 5, Zod 4, PostgreSQL with Drizzle ORM, Stripe, Resend, TypeScript, yarn 4.
 
@@ -171,7 +171,6 @@ Behind a proxy or load balancer, set Fastify's `trustProxy` so the IP sent to Cl
 `POST /orders` stores the order and answers with the order and what the customer should do next:
 
 - **Card or Apple / Google Pay** (`pay: 'card' | 'wallet'`): the order is `pending_payment` and `payment` is `{ method: 'stripe', clientSecret }`. The storefront uses Stripe's deferred Payment Element: it mounts without a secret and passes `clientSecret` to `stripe.confirmPayment()`, which offers cards and wallets by itself. The cart stays as it is until payment succeeds, so a declined card loses nothing. When Stripe sends `payment_intent.succeeded` to the webhook, the API checks the amount, marks the order `paid` and sends the confirmation email. The cart cookie remembers the pending order, so the next cart request from that browser empties it. After `confirmPayment()` the frontend can call `GET /orders/:id`, which also asks Stripe directly in case the webhook hasn't arrived yet.
-- **Bank transfer** (`pay: 'bank'`): the order is `awaiting_transfer`, the cart is emptied, and `payment` is `{ method: 'bank', beneficiary, iban, bic?, reference, amount }`. The same details go out by email. Turn the option off by leaving `BANK_IBAN` empty.
 - **No Stripe keys** (development): card orders are paid on the spot and `payment` is `{ method: 'none' }`.
 
 Unpaid card orders stay payable, and nothing cancels or expires them by itself:
@@ -181,7 +180,7 @@ Unpaid card orders stay payable, and nothing cancels or expires them by itself:
 - **`POST /orders/:id/cancel`** cancels an unpaid order: it cancels the Stripe payment so it can't be charged later, marks the order `cancelled`, and if it was the cart's pending order, the cart becomes a normal cart again with its lines. It answers 409 when the order is already paid or cancelled, or when the payment is still processing.
 - Both answer 404 for orders of other accounts. A `payment_intent.canceled` webhook doesn't cancel the order: a new payment can still be started for it.
 
-Statuses: `pending_payment`, `awaiting_transfer`, `paid`, `shipped`, `cancelled`. The confirmation email is sent once per order, even when Stripe retries a webhook.
+Statuses: `pending_payment`, `paid`, `shipped`, `cancelled`. There is no bank transfer: `pay` is `card` or `wallet`. The confirmation email is sent once per order, even when Stripe retries a webhook.
 
 To set up Stripe, put the test keys in `.env` (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`), and in development forward events with the Stripe CLI:
 

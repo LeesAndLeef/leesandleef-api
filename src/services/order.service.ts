@@ -1,10 +1,4 @@
-import {
-  AGE_CHECK_MESSAGE,
-  ORDER_ALREADY_PAID,
-  ORDER_AWAITING_TRANSFER,
-  ORDER_CANCELLED,
-  PAYMENT_PROCESSING,
-} from '../config/constants.ts'
+import { AGE_CHECK_MESSAGE, ORDER_ALREADY_PAID, ORDER_CANCELLED, PAYMENT_PROCESSING } from '../config/constants.ts'
 import type { Db, DbOrTx } from '../db/client.ts'
 import type { PlaceOrderInput } from '../dto/order.dto.ts'
 import { newOrderNumber } from '../lib/orderNumber.ts'
@@ -22,7 +16,6 @@ import { conflict, HttpError, notFound, unprocessable } from '../utils/errors.ts
 import { toCents } from '../utils/money.ts'
 import { addressColumns, requireUser } from './account.service.ts'
 import { emptied, priceCart, settleCart } from './cart.service.ts'
-import { sendOrderConfirmation } from './email.service.ts'
 import { subscribe } from './newsletter.service.ts'
 import { loadOrderView, loadOrderViews } from './orderView.service.ts'
 import { confirmPayment, syncPayment } from './payment.service.ts'
@@ -40,18 +33,16 @@ const NOT_PAYABLE: Record<Exclude<repo.OrderStatus, 'pending_payment'>, string> 
   paid: ORDER_ALREADY_PAID,
   shipped: ORDER_ALREADY_PAID,
   cancelled: ORDER_CANCELLED,
-  awaiting_transfer: ORDER_AWAITING_TRANSFER,
 }
 
 const normalizeCountry = (country: string) => country.replace(/^the /i, '').toLowerCase()
 
-async function draftOrder(db: DbOrTx, userId: string, state: CartState, input: PlaceOrderInput, bankEnabled: boolean) {
+async function draftOrder(db: DbOrTx, userId: string, state: CartState, input: PlaceOrderInput) {
   const user = await requireUser(db, userId)
   const settled = await settleCart(db, state)
   const cart = await priceCart(db, settled)
   if (cart.lines.length === 0) throw conflict('Your cart is empty')
   if (cart.totals.ageCheck && !input.details.age) throw unprocessable(AGE_CHECK_MESSAGE, '/details/age')
-  if (input.pay === 'bank' && !bankEnabled) throw unprocessable('Bank transfer isn’t available right now')
 
   const address = input.ship === 'pick' ? undefined : input.address
   if (address) {
@@ -65,7 +56,7 @@ async function draftOrder(db: DbOrTx, userId: string, state: CartState, input: P
   if (!delivery) throw unprocessable(`Unknown delivery option ${input.ship}`)
 
   const order: DraftOrder = {
-    status: input.pay === 'bank' ? 'awaiting_transfer' : 'pending_payment',
+    status: 'pending_payment',
     userId,
     firstName: input.details.first,
     lastName: input.details.last,
@@ -107,9 +98,9 @@ async function saveCheckoutDetails(db: DbOrTx, userId: string, input: PlaceOrder
   if (input.details.news) await subscribe(db, order.email, 'checkout')
 }
 
-function createOrder(db: Db, userId: string, state: CartState, input: PlaceOrderInput, bankEnabled: boolean) {
+function createOrder(db: Db, userId: string, state: CartState, input: PlaceOrderInput) {
   return db.transaction(async (tx) => {
-    const draft = await draftOrder(tx, userId, state, input, bankEnabled)
+    const draft = await draftOrder(tx, userId, state, input)
     const order = await repo.insertOrder(tx, { ...draft.order, number: newOrderNumber() }, draft.lines)
     await saveCheckoutDetails(tx, userId, input, order)
     return { order, state: draft.state }
@@ -134,7 +125,7 @@ async function findSamePendingOrder(deps: Deps, userId: string, state: CartState
   const order = await repo.findOrder(db, pending.id)
   if (order?.status !== 'pending_payment') return undefined
 
-  const draft = await draftOrder(db, userId, state, input, deps.config.bank !== null)
+  const draft = await draftOrder(db, userId, state, input)
   const lines = await repo.findOrderLines(db, [order.id])
   if (!isSameOrder(order, lines, draft)) return undefined
   await saveCheckoutDetails(db, userId, input, order)
@@ -178,7 +169,7 @@ export async function placeOrder(
   cartState: CartState,
   input: PlaceOrderInput,
 ): Promise<PlacedOrder> {
-  const { db, config } = deps
+  const { db } = deps
   const same = await findSamePendingOrder(deps, userId, cartState, input)
   if (same) {
     const payment = await requestPayment(deps, same)
@@ -186,16 +177,7 @@ export async function placeOrder(
     return { order: await loadOrderView(db, same.id), payment, cart }
   }
 
-  const { order, state } = await createOrder(db, userId, cartState, input, config.bank !== null)
-
-  if (order.status === 'awaiting_transfer' && config.bank) {
-    await sendOrderConfirmation(deps, order.id)
-    return {
-      order: await loadOrderView(db, order.id),
-      payment: { method: 'bank', ...config.bank, reference: order.number, amount: order.total },
-      cart: emptied(state),
-    }
-  }
+  const { order, state } = await createOrder(db, userId, cartState, input)
 
   let payment: Awaited<ReturnType<typeof startPayment>>
   try {

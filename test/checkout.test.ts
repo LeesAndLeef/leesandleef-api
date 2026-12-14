@@ -92,7 +92,6 @@ describe.skipIf(!url)('accounts and checkout', () => {
         secureCookies: false,
         jwtSecret: 'test-jwt-secret-that-is-long-enough-123',
         cookieSecret: 'test-cookie-secret-that-is-long-enough',
-        bank: null,
       },
       payments,
       mailer: { send: async (mail) => void sent.push(mail) },

@@ -28,8 +28,8 @@ export const MAX_CLUB_QTY = 1
 export const MAX_CART_LINES = 20
 
 export const SHIP_METHODS = ['std', 'sat', 'pick'] as const
-export const PAY_METHODS = ['card', 'wallet', 'bank'] as const
-export const ORDER_STATUSES = ['pending_payment', 'awaiting_transfer', 'paid', 'shipped', 'cancelled'] as const
+export const PAY_METHODS = ['card', 'wallet'] as const
+export const ORDER_STATUSES = ['pending_payment', 'paid', 'shipped', 'cancelled'] as const
 
 export const SHIP_DETAILS = {
   std: {
@@ -53,7 +53,6 @@ export const AGE_CHECK_MESSAGE = 'You must confirm you are 18 or older'
 export const PAY_NAMES = {
   card: 'Card',
   wallet: 'Apple / Google Pay',
-  bank: 'Bank transfer',
 } as const
 
 export const CART_COOKIE = 'cart'
@@ -87,7 +86,6 @@ export const PHONE_MESSAGE = 'Enter the full number for the country you picked.'
 
 export const ORDER_ALREADY_PAID = 'This order is already paid'
 export const ORDER_CANCELLED = 'This order is cancelled'
-export const ORDER_AWAITING_TRANSFER = 'This order is waiting for a bank transfer'
 export const PAYMENT_PROCESSING = 'This payment is being processed and can’t be cancelled'
 
 export const ORDER_NUMBER_PREFIX = 'LL-'
