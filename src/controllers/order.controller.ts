@@ -1,7 +1,19 @@
-import type { getOrderSchema, listOrdersSchema, placeOrderSchema } from '../dto/order.dto.ts'
+import type {
+  cancelOrderSchema,
+  getOrderSchema,
+  listOrdersSchema,
+  payOrderSchema,
+  placeOrderSchema,
+} from '../dto/order.dto.ts'
 import { readCart, writeCart } from '../lib/cartSession.ts'
 import { currentUserId } from '../lib/session.ts'
-import { getOrderForUser, listOrders as list, placeOrder as place } from '../services/order.service.ts'
+import {
+  cancelOrder as cancel,
+  getOrderForUser,
+  listOrders as list,
+  payOrder as pay,
+  placeOrder as place,
+} from '../services/order.service.ts'
 import type { Reply, Request } from '../types/http.ts'
 
 export async function placeOrder(req: Request<typeof placeOrderSchema>, reply: Reply<typeof placeOrderSchema>) {
@@ -16,4 +28,16 @@ export async function listOrders(req: Request<typeof listOrdersSchema>) {
 
 export async function getOrder(req: Request<typeof getOrderSchema>) {
   return getOrderForUser(req.server, currentUserId(req), req.params.id)
+}
+
+export async function payOrder(req: Request<typeof payOrderSchema>, reply: Reply<typeof payOrderSchema>) {
+  const { cart, ...paying } = await pay(req.server, currentUserId(req), req.params.id, readCart(req))
+  writeCart(req, reply, cart)
+  return paying
+}
+
+export async function cancelOrder(req: Request<typeof cancelOrderSchema>, reply: Reply<typeof cancelOrderSchema>) {
+  const { cart, order } = await cancel(req.server, currentUserId(req), req.params.id, readCart(req))
+  writeCart(req, reply, cart)
+  return order
 }

@@ -33,7 +33,6 @@ const order: OrderView = {
   paidAt: new Date(),
 }
 const site = { street: 'Ulica Podrumara 7', city: '52000 Pazin, Croatia', email: 'hello@example.com' }
-const bank = { beneficiary: 'Lees & Leaf d.o.o.', iban: 'HR1210010051863000160' }
 
 describe('orderEmail', () => {
   it('escapes customer input in the HTML', () => {
@@ -50,11 +49,9 @@ describe('orderEmail', () => {
     expect(mail.text).toContain('Total: €126.54')
   })
 
-  it('adds transfer details only while awaiting a transfer', () => {
-    expect(orderEmail({ order, site, bank }).text).not.toContain('IBAN')
-    const mail = orderEmail({ order: { ...order, status: 'awaiting_transfer' }, site, bank })
-    expect(mail.subject).toBe('Order LL-TEST1: bank transfer details')
-    expect(mail.text).toContain('IBAN: HR1210010051863000160')
-    expect(mail.text).toContain('Reference: LL-TEST1')
+  it('confirms a paid order', () => {
+    const mail = orderEmail({ order, site })
+    expect(mail.subject).toBe('Your Lees & Leaf order LL-TEST1')
+    expect(mail.text).toContain('It’s paid')
   })
 })

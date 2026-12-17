@@ -30,7 +30,7 @@ describe.skipIf(!url)('catalog filters', () => {
     app = await buildApp({
       db,
       corsOrigin: [],
-      config: { secureCookies: false, jwtSecret: 'x'.repeat(32), cookieSecret: 'y'.repeat(32), bank: null },
+      config: { secureCookies: false, jwtSecret: 'x'.repeat(32), cookieSecret: 'y'.repeat(32) },
     })
   })
 

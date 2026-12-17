@@ -1,6 +1,5 @@
 import type { Mail } from '../../adapters/email/mailer.adapter.ts'
 import type { Site } from '../../types/content.ts'
-import type { BankDetails } from '../../types/deps.ts'
 import { escapeHtml } from '../../utils/html.ts'
 import { formatMoney } from '../../utils/money.ts'
 import type { OrderView } from '../orderView.ts'
@@ -8,7 +7,6 @@ import type { OrderView } from '../orderView.ts'
 interface OrderEmailInput {
   order: OrderView
   site: Pick<Site, 'street' | 'city' | 'email'>
-  bank?: BankDetails
 }
 
 const STYLE = {
@@ -17,7 +15,6 @@ const STYLE = {
   cell: 'padding:8px 0;border-bottom:1px solid #eee5d6;vertical-align:top',
   right: 'padding:8px 0;border-bottom:1px solid #eee5d6;text-align:right;white-space:nowrap',
   muted: 'color:#7a6b5d;font-size:13px',
-  box: 'background:#f6f1e8;padding:16px;margin:24px 0',
 }
 
 function summaryRows(order: OrderView): [string, number][] {
@@ -31,24 +28,9 @@ function summaryRows(order: OrderView): [string, number][] {
   ]
 }
 
-function bankLines(bank: BankDetails, order: OrderView): [string, string][] {
-  return [
-    ['Beneficiary', bank.beneficiary],
-    ['IBAN', bank.iban],
-    ...(bank.bic ? [['BIC', bank.bic] as [string, string]] : []),
-    ['Reference', order.number],
-    ['Amount', formatMoney(order.total)],
-  ]
-}
-
-export function orderEmail({ order, site, bank }: OrderEmailInput): Mail {
-  const awaitingTransfer = order.status === 'awaiting_transfer' && bank !== undefined
-  const subject = awaitingTransfer
-    ? `Order ${order.number}: bank transfer details`
-    : `Your Lees & Leaf order ${order.number}`
-  const intro = awaitingTransfer
-    ? 'Thank you for your order. We’ll pack it as soon as your transfer arrives — please use the order number as the reference.'
-    : 'Thank you for your order. It’s paid and we’ll pack it for the next release.'
+export function orderEmail({ order, site }: OrderEmailInput): Mail {
+  const subject = `Your Lees & Leaf order ${order.number}`
+  const intro = 'Thank you for your order. It’s paid and we’ll pack it for the next release.'
   const footer = `Lees & Leaf · ${site.street}, ${site.city} · ${site.email}`
   const totals = summaryRows(order)
 
@@ -65,7 +47,6 @@ export function orderEmail({ order, site, bank }: OrderEmailInput): Mail {
     `${order.shipName}: ${order.shipTo}`,
     `Payment: ${order.payName}`,
     ...(order.giftNote ? [`Gift note: ${order.giftNote}`] : []),
-    ...(awaitingTransfer ? ['', 'Bank transfer', ...bankLines(bank, order).map(([k, v]) => `${k}: ${v}`)] : []),
     '',
     footer,
   ].join('\n')
@@ -91,13 +72,6 @@ ${totals
   )
   .join('\n')}
 </table>
-${
-  awaitingTransfer
-    ? `<div style="${STYLE.box}"><strong>Bank transfer</strong><br>${bankLines(bank, order)
-        .map(([k, v]) => `${e(k)}: ${e(v)}`)
-        .join('<br>')}</div>`
-    : ''
-}
 <p><strong>${e(order.shipName)}</strong><br>${e(order.shipTo)}</p>
 <p>Payment: ${e(order.payName)}</p>
 ${order.giftNote ? `<p>Gift note: <em>${e(order.giftNote)}</em></p>` : ''}

@@ -92,6 +92,13 @@
       "when": 1797018547086,
       "tag": "0012_google_sign_in",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797278911867,
+      "tag": "0013_remove_bank_transfer",
+      "breakpoints": true
     }
   ]
 }

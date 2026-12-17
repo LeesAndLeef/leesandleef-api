@@ -16,7 +16,7 @@ export interface CartResult {
   cart: PricedCart
 }
 
-const SETTLED_STATUSES = new Set(['awaiting_transfer', 'paid', 'shipped'])
+const SETTLED_STATUSES = new Set(['paid', 'shipped'])
 
 export async function priceCart(db: DbOrTx, state: CartState): Promise<PricedCart> {
   const items = await findItems(

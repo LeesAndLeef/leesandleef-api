@@ -12,7 +12,6 @@ const config = {
   secureCookies: false,
   jwtSecret: 'test-jwt-secret-that-is-long-enough-123',
   cookieSecret: 'test-cookie-secret-that-is-long-enough',
-  bank: null,
 }
 const person = { email: 'human-check@example.com', password: 'Olive-Oil-7', firstName: 'Ana', lastName: 'Kos' }
 

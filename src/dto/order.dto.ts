@@ -52,14 +52,6 @@ export const orderSchema = z.object({
 
 export const paymentSchema = z.discriminatedUnion('method', [
   z.object({ method: z.literal('stripe'), clientSecret: z.string() }),
-  z.object({
-    method: z.literal('bank'),
-    beneficiary: z.string(),
-    iban: z.string(),
-    bic: z.string().optional(),
-    reference: z.string(),
-    amount: z.number(),
-  }),
   z.object({ method: z.literal('none') }),
 ])
 
@@ -71,7 +63,7 @@ export const placeOrderSchema = {
   tags: ['orders'],
   security,
   summary:
-    'Place an order from the cart cookie (login required). Card and wallet orders return a Stripe client secret and keep the cart until payment succeeds; bank orders return transfer details',
+    'Place an order from the cart cookie (login required). Card and wallet orders return a Stripe client secret and keep the cart until payment succeeds. The same checkout placed again returns the same unpaid order',
   body: placeOrderBody,
   response: { 201: placedOrderSchema },
 } satisfies FastifySchema
@@ -87,6 +79,24 @@ export const getOrderSchema = {
   tags: ['orders'],
   security,
   summary: 'One of the logged-in customer’s orders. Pending card payments are re-checked with the provider',
+  params: z.object({ id: z.uuid() }),
+  response: { 200: orderSchema },
+} satisfies FastifySchema
+
+export const payOrderSchema = {
+  tags: ['orders'],
+  security,
+  summary:
+    'Pay one of your unpaid (pending_payment) orders at its stored total. Re-checks stock and reuses the Stripe payment, or starts a new one if Stripe cancelled it. 404 if it isn’t yours, 409 if it is paid or cancelled or an item is no longer available',
+  params: z.object({ id: z.uuid() }),
+  response: { 200: placedOrderSchema },
+} satisfies FastifySchema
+
+export const cancelOrderSchema = {
+  tags: ['orders'],
+  security,
+  summary:
+    'Cancel one of your unpaid (pending_payment) orders and its Stripe payment. 404 if it isn’t yours, 409 if it is paid, cancelled or its payment is processing',
   params: z.object({ id: z.uuid() }),
   response: { 200: orderSchema },
 } satisfies FastifySchema

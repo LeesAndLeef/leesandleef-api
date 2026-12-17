@@ -11,7 +11,6 @@ const config = {
   secureCookies: false,
   jwtSecret: 'test-jwt-secret-that-is-long-enough-123',
   cookieSecret: 'test-cookie-secret-that-is-long-enough',
-  bank: null,
 }
 const newEmail = 'google-new@example.com'
 const linkEmail = 'google-link@example.com'

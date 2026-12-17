@@ -8,7 +8,7 @@ export async function sendOrderConfirmation(deps: Deps, orderId: string) {
   if (!(await claimConfirmation(deps.db, orderId))) return
   try {
     const [order, site] = await Promise.all([loadOrderView(deps.db, orderId), findSite(deps.db)])
-    await deps.mailer.send(orderEmail({ order, site, bank: deps.config.bank ?? undefined }))
+    await deps.mailer.send(orderEmail({ order, site }))
   } catch (error) {
     await releaseConfirmation(deps.db, orderId)
     deps.log.error({ err: error, orderId }, 'Order confirmation email failed')
