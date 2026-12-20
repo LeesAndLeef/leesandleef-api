@@ -3,6 +3,7 @@
 Backend for the Lees & Leaf storefront (`../leesandleef-ui`), a natural wine and olive oil shop. It serves the catalog, prices carts kept in a signed cookie, runs customer accounts (JWT in a cookie), takes orders and card payments (Stripe), and sends order emails.
 
 - Fastify 5, Zod 4 (`fastify-type-provider-zod`), PostgreSQL with Drizzle ORM, Stripe, Resend, TypeScript run by tsx, yarn 4 (`nodeLinker: node-modules`), Vitest, Biome.
+- A dev container (`.devcontainer/`) runs Node 22 and the `packageManager` Yarn through Corepack, keeps `node_modules` in a Docker volume, starts the `db` service from `docker-compose.yml` and points `DATABASE_URL` at it, and publishes port 3000. Dependabot groups related npm packages (Fastify with Zod, Drizzle with pg, Vitest with Vite, TypeScript with tsx), waits 3 days before proposing a new release, and also updates the dev container image and GitHub Actions.
 - ESM with `.ts` extensions in relative imports (`rewriteRelativeImportExtensions`). Use `import type` for types.
 
 ## Commands
