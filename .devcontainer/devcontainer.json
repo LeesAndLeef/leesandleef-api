@@ -1,0 +1,22 @@
+{
+  "name": "Lees & Leaf API",
+  "dockerComposeFile": ["../docker-compose.yml", "docker-compose.yml"],
+  "service": "app",
+  "runServices": ["app", "db"],
+  "workspaceFolder": "/workspaces/leesandleef-api",
+  "features": {
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  "containerEnv": {
+    "COREPACK_ENABLE_DOWNLOAD_PROMPT": "0"
+  },
+  "postCreateCommand": "sudo chown node node_modules && sudo corepack enable && corepack install && yarn --version | grep -q '^[0-9]' && yarn install && yarn db:migrate",
+  "portsAttributes": {
+    "3000": { "label": "API", "onAutoForward": "silent" }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": ["biomejs.biome"]
+    }
+  }
+}

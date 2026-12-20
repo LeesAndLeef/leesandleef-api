@@ -15,6 +15,12 @@ yarn db:seed                    # loads the storefront content and the HARVEST10
 yarn dev                        # http://localhost:3000, docs at /docs
 ```
 
+## Dev container
+
+The repo has a dev container (`.devcontainer/`) with Node 22, Yarn 4.10.3 (from `packageManager`, through Corepack), the GitHub CLI and the Biome extension. In VS Code, run **Dev Containers: Reopen in Container** with Docker running. The first start installs the packages into a Docker volume, so the container's Linux `node_modules` never mixes with your Mac's, and applies the migrations.
+
+The container comes with its own Postgres 17, the `db` service from `docker-compose.yml`, and its `DATABASE_URL` points there (`postgres://postgres:postgres@db:5432/leesandleef`), overriding the one in `.env`; the other `.env` values still apply. That database starts empty: run `yarn db:seed` once for the catalog. Your database on the Mac isn't touched. Inside the container, `yarn dev` serves the API on port 3000, published to your Mac, so the storefront (and its own dev container, through `host.docker.internal:3000`) and `stripe listen --forward-to localhost:3000/webhooks/stripe` reach it as usual. Stop the API on your Mac first: both would listen on port 3000.
+
 ## Commands
 
 ```sh
