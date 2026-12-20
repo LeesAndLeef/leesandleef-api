@@ -1,7 +1,9 @@
 version: 2
+
 updates:
   - package-ecosystem: npm
-    directory: /
+    directories:
+      - /
     schedule:
       interval: weekly
       day: monday
@@ -10,12 +12,49 @@ updates:
       prefix: build
       prefix-development: chore
       include: scope
+    cooldown:
+      default-days: 3
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
-      minor-and-patch:
-        update-types: [minor, patch]
+      fastify:
+        patterns:
+          - fastify
+          - "@fastify/*"
+          - fastify-plugin
+          - fastify-type-provider-zod
+          - zod
+          - openapi-types
+      drizzle:
+        patterns:
+          - drizzle-orm
+          - drizzle-kit
+          - pg
+          - "@types/pg"
+      vitest:
+        patterns:
+          - vitest
+          - "@vitest/*"
+          - vite
+      typescript:
+        patterns:
+          - typescript
+          - tsx
+
+  - package-ecosystem: devcontainers
+    directories:
+      - /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: chore
+      include: scope
 
   - package-ecosystem: github-actions
-    directory: /
+    directories:
+      - /
     schedule:
       interval: weekly
       day: monday
