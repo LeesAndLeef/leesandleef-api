@@ -679,23 +679,23 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@fastify/cookie@npm:^11.1.5":
-  version: 11.1.5
-  resolution: "@fastify/cookie@npm:11.1.5"
+"@fastify/cookie@npm:^11.1.6":
+  version: 11.1.6
+  resolution: "@fastify/cookie@npm:11.1.6"
   dependencies:
     cookie: "npm:^2.0.0"
     fastify-plugin: "npm:^6.0.0"
-  checksum: 10c0/91f177b7af04f0cf292b750d98accef873ce1eedc40d9ddc54b8f6282b17be06503d046694644a18d2f69510e36c653ad02db8c9e024ae5b8301b5762962c8c7
+  checksum: 10c0/6b954b45a4b60b57af53887c5e2bcebaacb7b6091412ef5719dc82fb52d15653740830c386de46af559baba4a7be38f64c3888c6548263051600ca85979329cd
   languageName: node
   linkType: hard
 
-"@fastify/cors@npm:^11.3.1":
-  version: 11.3.1
-  resolution: "@fastify/cors@npm:11.3.1"
+"@fastify/cors@npm:^11.4.3":
+  version: 11.4.3
+  resolution: "@fastify/cors@npm:11.4.3"
   dependencies:
     fastify-plugin: "npm:^6.0.0"
     toad-cache: "npm:^3.7.0"
-  checksum: 10c0/0413b7e8251ec59c6f1901d618ee375a9d60dcf5b07f5cc1482dd1800a6aef7b1ce0cd7728fee60681d1d1ce09a4256ccce7cee0a1e5ef7093364fcbd6d5c00b
+  checksum: 10c0/685582adf3e05fb7cf9a8a90a414e18b319edf034b2c56a264590286c9dd6399ed6e952f152f2459faf7f7adaa90c100c14b39ec51b2bc8d4d45d676444cc445
   languageName: node
   linkType: hard
 
@@ -729,16 +729,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@fastify/jwt@npm:^10.2.7":
-  version: 10.2.7
-  resolution: "@fastify/jwt@npm:10.2.7"
+"@fastify/jwt@npm:^10.2.9":
+  version: 10.2.9
+  resolution: "@fastify/jwt@npm:10.2.9"
   dependencies:
     "@fastify/error": "npm:^4.2.0"
     "@lukeed/ms": "npm:^2.0.2"
     fast-jwt: "npm:^6.3.4"
     fastify-plugin: "npm:^6.0.0"
     steed: "npm:^1.1.3"
-  checksum: 10c0/16becb38b1d7da2bf7ffa9b951143d6f54c8e125fdd59a70ec3e8458056fb2c88ac773182c63a740c7b887926fc683ccc2fd25679038e5aa20f63e8fdb50fe0e
+  checksum: 10c0/c03cb70874ded9660b4ccc6ffea026d90174c8650e39e6e5a9dfdb7fbf74e192fd48386a7b9c949dcfac1fb2d4b1e391c17d2dade241db1ee6796a044e042591
   languageName: node
   linkType: hard
 
@@ -774,7 +774,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@fastify/static@npm:^10.1.0, @fastify/static@npm:^10.1.8":
+"@fastify/static@npm:^10.1.0":
   version: 10.1.8
   resolution: "@fastify/static@npm:10.1.8"
   dependencies:
@@ -789,29 +789,44 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@fastify/swagger-ui@npm:^6.1.2":
-  version: 6.1.2
-  resolution: "@fastify/swagger-ui@npm:6.1.2"
+"@fastify/static@npm:^11.0.0":
+  version: 11.0.0
+  resolution: "@fastify/static@npm:11.0.0"
+  dependencies:
+    "@fastify/accept-negotiator": "npm:^2.0.0"
+    "@fastify/error": "npm:^4.0.0"
+    "@fastify/send": "npm:^4.2.0"
+    content-disposition: "npm:^3.0.0"
+    fastify-plugin: "npm:^6.0.0"
+    fastq: "npm:^1.17.1"
+    glob: "npm:^14.0.0"
+  checksum: 10c0/b0ab3da501e8102ae42b5344314527b727729fce929361f783e856fdb59fbef4969433d4131e3488d51ba132c9d3eb357c33a9b4401e2c47b6beab3836e54f6d
+  languageName: node
+  linkType: hard
+
+"@fastify/swagger-ui@npm:^6.1.5":
+  version: 6.1.5
+  resolution: "@fastify/swagger-ui@npm:6.1.5"
   dependencies:
     "@fastify/static": "npm:^10.1.0"
     fastify-plugin: "npm:^6.0.0"
     openapi-types: "npm:^12.1.3"
     rfdc: "npm:^1.3.1"
     yaml: "npm:^2.4.1"
-  checksum: 10c0/ec518f608e1f2692294aa313ec3f5cca0df33ade3654bd4cd564c3005d9f0ba47086e1707eeb20dc9277244870c81b8fd1b18a36f1f36e8692e689218547e452
+  checksum: 10c0/19df58ecb3692e5d4b5af61c1103c35bf20de0be81b5231525ac62953ad32c93f6499d3b0fa1ec0bf0829ce74ffe0cb7bd385754c1b06bbfc7f8ce7cbd43913c
   languageName: node
   linkType: hard
 
-"@fastify/swagger@npm:^9.9.3":
-  version: 9.9.3
-  resolution: "@fastify/swagger@npm:9.9.3"
+"@fastify/swagger@npm:^9.10.0":
+  version: 9.10.0
+  resolution: "@fastify/swagger@npm:9.10.0"
   dependencies:
     fastify-plugin: "npm:^6.0.0"
     json-schema-resolver: "npm:^3.0.0"
     openapi-types: "npm:^12.1.3"
     rfdc: "npm:^1.3.1"
     yaml: "npm:^2.4.2"
-  checksum: 10c0/6b4220e8f9347b92ae495c5919c257ba7523d3ce19ccb3ea262a0ffd129b0c9305e93f7a2e62dbd5e26e4c35fc7f29a9858915afd082552e1335e0c4b2b0c103
+  checksum: 10c0/a941940a9c29882b5d7b2b4f9aac6220027e571ead28e6208cf1f7dc51d57a4d42e8a2b740061cdf9bb9667d30c0ac1b113f83c14f8ba1b09b1f79b59c955f4d
   languageName: node
   linkType: hard
 
@@ -821,6 +836,13 @@ __metadata:
   dependencies:
     minipass: "npm:^7.0.4"
   checksum: 10c0/c25b6dc1598790d5b55c0947a9b7d111cfa92594db5296c3b907e2f533c033666f692a3939eadac17b1c7c40d362d0b0635dc874cbfe3e70db7c2b07cc97a5d2
+  languageName: node
+  linkType: hard
+
+"@isaacs/nonrecursive-glob-match@npm:^1.1.8":
+  version: 1.1.9
+  resolution: "@isaacs/nonrecursive-glob-match@npm:1.1.9"
+  checksum: 10c0/4a1db545c06f23d07cfaf329c267cea1818f039096b869e5f85de978df7ebbc9eb59a268773586693f0b3c67330a3467e167277ccd7a178dabdcb3d4de5a54ba
   languageName: node
   linkType: hard
 
@@ -1148,6 +1170,15 @@ __metadata:
   version: 4.12.5
   resolution: "bn.js@npm:4.12.5"
   checksum: 10c0/e15e35d0e082fa43c5dd03b552041faf23bc870fbe5de0e41ab5d2d987875f43ffb1f8f57021494e9d71784223c59ddbba1819948b2c2648477a61ab7455aa42
+  languageName: node
+  linkType: hard
+
+"brace-expansion@npm:^5.0.12":
+  version: 5.1.6
+  resolution: "brace-expansion@npm:5.1.6"
+  dependencies:
+    balanced-match: "npm:^4.0.2"
+  checksum: 10c0/853d067337ae8a971ef55c0883d7145b3eba1582fb673de8933ba6215868dfb1ba299081549a98e4d80a84efdb81bc5dfd4d6657c26892ffc59f3da8d6969314
   languageName: node
   linkType: hard
 
@@ -1742,9 +1773,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"fastify@npm:^5.12.7":
-  version: 5.12.7
-  resolution: "fastify@npm:5.12.7"
+"fastify@npm:^5.12.10":
+  version: 5.12.10
+  resolution: "fastify@npm:5.12.10"
   dependencies:
     "@fastify/ajv-compiler": "npm:^4.0.5"
     "@fastify/error": "npm:^4.0.0"
@@ -1753,7 +1784,7 @@ __metadata:
     abstract-logging: "npm:^2.0.1"
     avvio: "npm:^9.0.0"
     fast-json-stringify: "npm:^7.0.0"
-    find-my-way: "npm:^9.6.0"
+    find-my-way: "npm:^9.10.0"
     light-my-request: "npm:^6.0.0"
     pino: "npm:^9.14.0 || ^10.1.0"
     process-warning: "npm:^5.1.0"
@@ -1761,7 +1792,7 @@ __metadata:
     secure-json-parse: "npm:^4.0.0"
     semver: "npm:^7.6.0"
     toad-cache: "npm:^3.7.0"
-  checksum: 10c0/e0c02ee75cff47f840043bd8904e00d6eff5cfcb5e9c8cefaa4659dfbe676905ecff061fbcd37a76aed0c3ae8a5ff556410cb1a2d9e6cd817a182c84fd70fd7f
+  checksum: 10c0/299a561bfd2e22f0fc0339b565e277d7daf7b17925094d2a84ae20fa3b61272d380895b79bb8fc88dc592829a38b9f3f0a0448d5098d43e7fc9d66a537413ccd
   languageName: node
   linkType: hard
 
@@ -1806,14 +1837,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"find-my-way@npm:^9.6.0":
-  version: 9.10.0
-  resolution: "find-my-way@npm:9.10.0"
+"find-my-way@npm:^9.10.0":
+  version: 9.10.2
+  resolution: "find-my-way@npm:9.10.2"
   dependencies:
     fast-deep-equal: "npm:^3.1.3"
     fast-querystring: "npm:^1.0.0"
     safe-regex2: "npm:^5.0.0"
-  checksum: 10c0/1ee1281f80a7063d3b173882a07ece3969bcd78c708cba535724dde6d04e80c6536f54290f8ebb66d40b0425aae5e9f2bcf04b791620d8727cbe872379ae42ce
+  checksum: 10c0/540e8c12afc50fc40a0ec1c40141a2f434b2fbc248155dc1b512d156f3fb42bd07064d2c53e0b7a9ad2b5abced963056977e8b3d873c561c965320afdb6c1182
   languageName: node
   linkType: hard
 
@@ -1853,6 +1884,17 @@ __metadata:
     minipass: "npm:^7.1.3"
     path-scurry: "npm:^2.0.2"
   checksum: 10c0/269c236f11a9b50357fe7a8c6aadac667e01deb5242b19c84975628f05f4438d8ee1354bb62c5d6c10f37fd59911b54d7799730633a2786660d8c69f1d18120a
+  languageName: node
+  linkType: hard
+
+"glob@npm:^14.0.0":
+  version: 14.0.9
+  resolution: "glob@npm:14.0.9"
+  dependencies:
+    minimatch: "npm:^11.0.8"
+    minipass: "npm:^7.1.3"
+    path-scurry: "npm:^3.0.0"
+  checksum: 10c0/61f17b5cdf8dc26d3e6a5d98a407bf97fcec862fb6c1fb06c3531b348a309431f6c9c1622ce499dee13ecf454e92a06507139f5e14ddad53caadd3ff7c0ed4ac
   languageName: node
   linkType: hard
 
@@ -1929,21 +1971,21 @@ __metadata:
   resolution: "leesandleef-api@workspace:."
   dependencies:
     "@biomejs/biome": "npm:^2.6.4"
-    "@fastify/cookie": "npm:^11.1.5"
-    "@fastify/cors": "npm:^11.3.1"
-    "@fastify/jwt": "npm:^10.2.7"
-    "@fastify/static": "npm:^10.1.8"
-    "@fastify/swagger": "npm:^9.9.3"
-    "@fastify/swagger-ui": "npm:^6.1.2"
+    "@fastify/cookie": "npm:^11.1.6"
+    "@fastify/cors": "npm:^11.4.3"
+    "@fastify/jwt": "npm:^10.2.9"
+    "@fastify/static": "npm:^11.0.0"
+    "@fastify/swagger": "npm:^9.10.0"
+    "@fastify/swagger-ui": "npm:^6.1.5"
     "@types/node": "npm:^22"
     "@types/pg": "npm:^8.23.1"
     drizzle-kit: "npm:^0.31.11"
     drizzle-orm: "npm:^0.45.4"
-    fastify: "npm:^5.12.7"
+    fastify: "npm:^5.12.10"
     fastify-plugin: "npm:^6.0.1"
     fastify-type-provider-zod: "npm:^7.0.0"
     libphonenumber-js: "npm:^1.13.18"
-    openapi-types: "npm:^12.1.3"
+    openapi-types: "npm:^13.0.1"
     pg: "npm:^8.23.1"
     stripe: "npm:^23.1.0"
     tsx: "npm:^4.23.15"
@@ -2134,6 +2176,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"minimatch@npm:^11.0.8":
+  version: 11.0.18
+  resolution: "minimatch@npm:11.0.18"
+  dependencies:
+    "@isaacs/nonrecursive-glob-match": "npm:^1.1.8"
+    brace-expansion: "npm:^5.0.12"
+  checksum: 10c0/ecd51b736199420249ff07501e6675922ea80a99b9d7afc914d02c50eadbfe50516b0b5271c194c452446175a8aa0c3cdf67d6cececbbfd2f5d226d0c5956572
+  languageName: node
+  linkType: hard
+
 "minipass@npm:^7.0.4, minipass@npm:^7.1.2, minipass@npm:^7.1.3":
   version: 7.1.3
   resolution: "minipass@npm:7.1.3"
@@ -2234,6 +2286,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"openapi-types@npm:^13.0.1":
+  version: 13.0.1
+  resolution: "openapi-types@npm:13.0.1"
+  checksum: 10c0/8e1b64aa40e9aa56e12b5646a1e6bf038d22676f6d57d9b0e23b9aad834c19f73102a898294469a435db35dffa16a319b5aae6cc80e26290b429fcf515c01ddd
+  languageName: node
+  linkType: hard
+
 "path-scurry@npm:^2.0.2":
   version: 2.0.2
   resolution: "path-scurry@npm:2.0.2"
@@ -2241,6 +2300,16 @@ __metadata:
     lru-cache: "npm:^11.0.0"
     minipass: "npm:^7.1.2"
   checksum: 10c0/b35ad37cf6557a87fd057121ce2be7695380c9138d93e87ae928609da259ea0a170fac6f3ef1eb3ece8a068e8b7f2f3adf5bb2374cf4d4a57fe484954fcc9482
+  languageName: node
+  linkType: hard
+
+"path-scurry@npm:^3.0.0":
+  version: 3.0.3
+  resolution: "path-scurry@npm:3.0.3"
+  dependencies:
+    lru-cache: "npm:^11.0.0"
+    minipass: "npm:^7.1.2"
+  checksum: 10c0/e8e932f7cc2406af6111528bead805a986cc01a572af3918f6ab167b467eb544dbd6f7fbdcf47460e6f4e80b4add5fa399ab341c65ca068f030f97ca63bc0ed0
   languageName: node
   linkType: hard
 
