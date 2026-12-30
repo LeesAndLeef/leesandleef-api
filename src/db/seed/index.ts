@@ -1,5 +1,5 @@
 import { SEED_PROMO_CODES } from '../../config/constants.ts'
-import { env } from '../../config/env.ts'
+import { settings } from '../../config/settings.ts'
 import type { WineFilterType } from '../../types/content.ts'
 import { createDb } from '../client.ts'
 import * as t from '../schema.ts'
@@ -13,7 +13,7 @@ import { wines } from './data/wines.ts'
 import { seedOilSizes } from './oilSizes.ts'
 import { seedWineVintages } from './wineVintages.ts'
 
-const { db, pool } = createDb(env.DATABASE_URL)
+const { db, pool } = createDb(settings.databaseUrl)
 
 await db.transaction(async (tx) => {
   await tx.delete(t.wines)

@@ -28,7 +28,7 @@ Review the diff, but read the surrounding code too. A change is only correct if 
 2. **Money and data integrity**: prices and totals must be computed on the server and follow the pricing rules in `CLAUDE.md`; money rounded with `roundMoney()`, Stripe amounts through `toCents()`; card orders stay `pending_payment` until the paid amount is confirmed.
 3. **Security**: routes that should require a login but don't, orders or accounts readable by another user, secrets or 5xx details leaking into responses or logs, unsigned or unverified cookies and webhooks, SQL built from strings.
 4. **Database**: `src/db/schema.ts` changes without a migration, edits to a migration that has already been applied, new NOT NULL columns or enum changes that fail on existing rows, missing indexes for new filters or foreign keys.
-5. **Convention violations**: anything that breaks a rule in `CLAUDE.md`, for example a layer calling past the one below it, queries outside `repositories/`, Fastify objects in services, the Stripe SDK or Resend outside `adapters/`, env variables not in `config/env.ts` and `.env.example`, catalog response fields renamed without saying the client must change, comments. These are project rules, not taste.
+5. **Convention violations**: anything that breaks a rule in `CLAUDE.md`, for example a layer calling past the one below it, queries outside `repositories/`, Fastify objects in services, the Stripe SDK or Resend outside `adapters/`, settings not in `config/settings.ts` and the README's settings table, catalog response fields renamed without saying the client must change, comments. These are project rules, not taste.
 6. **Tests**: new behaviour without a test, integration tests that don't skip without `DATABASE_URL` or leave rows behind.
 7. **Simplification and reuse**: duplicated logic, an existing helper (`notFound`, `unprocessable`, `when`, `countsFor`, `compact`, mappers) that should have been reused, dead code, leftover debug code.
 8. **Performance**: N+1 queries, loading whole tables where a filter or count belongs in SQL, work repeated per request that could be done once.
@@ -42,7 +42,7 @@ Run these read-only checks and include the results:
 ```sh
 yarn check       # Biome, without --write
 yarn typecheck
-yarn test        # database tests skip without DATABASE_URL
+yarn test        # database tests skip without databaseUrl in secrets/config.json
 yarn build
 ```
 

@@ -1,10 +1,10 @@
-import { loadEnv } from 'vite'
 import { defineConfig } from 'vitest/config'
+import { readConfigFile } from './src/config/configFile.ts'
 
 export default defineConfig({
   test: {
     include: ['test/**/*.test.ts'],
-    env: loadEnv('test', process.cwd(), ''),
+    env: { DATABASE_URL: String(readConfigFile().databaseUrl ?? '') },
     fileParallelism: false,
   },
 })

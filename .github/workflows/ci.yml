@@ -50,11 +50,6 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
-    env:
-      NODE_ENV: test
-      DATABASE_URL: postgres://postgres:postgres@localhost:5432/leesandleef
-      JWT_SECRET: ci-jwt-secret-that-is-at-least-32-characters
-      COOKIE_SECRET: ci-cookie-secret-that-is-at-least-32-chars
     steps:
       - uses: actions/checkout@v7
 
@@ -67,6 +62,17 @@ jobs:
           corepack enable
           corepack prepare yarn@4.10.3 --activate
           yarn install --immutable
+
+      - name: Write the test config
+        run: |
+          cat > secrets/config.json <<'JSON'
+          {
+            "nodeEnv": "test",
+            "databaseUrl": "postgres://postgres:postgres@localhost:5432/leesandleef",
+            "jwtSecret": "ci-jwt-secret-that-is-at-least-32-characters",
+            "cookieSecret": "ci-cookie-secret-that-is-at-least-32-chars"
+          }
+          JSON
 
       - name: Migrations match the schema
         run: |

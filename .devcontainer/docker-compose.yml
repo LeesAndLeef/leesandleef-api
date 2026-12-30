@@ -5,8 +5,7 @@ services:
     volumes:
       - .:/workspaces/leesandleef-api:cached
       - node-modules:/workspaces/leesandleef-api/node_modules
-    environment:
-      DATABASE_URL: postgres://postgres:postgres@db:5432/leesandleef
+      - ${HOME}/.config/sops/age:/home/node/.config/sops/age:ro
     ports:
       - "3000:3000"
     depends_on:

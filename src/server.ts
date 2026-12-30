@@ -3,38 +3,40 @@ import { createTurnstileCheck } from './adapters/humanCheck/turnstile.adapter.ts
 import { createGoogleOAuth } from './adapters/oauth/google.adapter.ts'
 import { createStripePayments } from './adapters/payments/stripe.adapter.ts'
 import { buildApp } from './app.ts'
-import { env } from './config/env.ts'
+import { settings } from './config/settings.ts'
 import { createDb } from './db/client.ts'
 
-const { db, pool } = createDb(env.DATABASE_URL)
+const { db, pool } = createDb(settings.databaseUrl)
 const app = await buildApp({
   db,
-  corsOrigin: env.CORS_ORIGIN,
+  corsOrigin: settings.corsOrigin,
   config: {
-    secureCookies: env.NODE_ENV === 'production',
-    jwtSecret: env.JWT_SECRET,
-    cookieSecret: env.COOKIE_SECRET,
+    secureCookies: settings.nodeEnv === 'production',
+    jwtSecret: settings.jwtSecret,
+    cookieSecret: settings.cookieSecret,
   },
   payments:
-    env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET
-      ? createStripePayments({ secretKey: env.STRIPE_SECRET_KEY, webhookSecret: env.STRIPE_WEBHOOK_SECRET })
+    settings.stripeSecretKey && settings.stripeWebhookSecret
+      ? createStripePayments({ secretKey: settings.stripeSecretKey, webhookSecret: settings.stripeWebhookSecret })
       : undefined,
-  mailer: env.RESEND_API_KEY
-    ? createResendMailer({ apiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM, replyTo: env.EMAIL_REPLY_TO })
+  mailer: settings.resendApiKey
+    ? createResendMailer({ apiKey: settings.resendApiKey, from: settings.emailFrom, replyTo: settings.emailReplyTo })
     : undefined,
-  humanCheck: env.TURNSTILE_SECRET_KEY ? createTurnstileCheck({ secretKey: env.TURNSTILE_SECRET_KEY }) : undefined,
+  humanCheck: settings.turnstileSecretKey
+    ? createTurnstileCheck({ secretKey: settings.turnstileSecretKey })
+    : undefined,
   google:
-    env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET && env.GOOGLE_REDIRECT_URI && env.APP_URL
+    settings.googleClientId && settings.googleClientSecret && settings.googleRedirectUri && settings.appUrl
       ? {
           oauth: createGoogleOAuth({
-            clientId: env.GOOGLE_CLIENT_ID,
-            clientSecret: env.GOOGLE_CLIENT_SECRET,
-            redirectUri: env.GOOGLE_REDIRECT_URI,
+            clientId: settings.googleClientId,
+            clientSecret: settings.googleClientSecret,
+            redirectUri: settings.googleRedirectUri,
           }),
-          appUrl: env.APP_URL,
+          appUrl: settings.appUrl,
         }
       : undefined,
-  logger: env.NODE_ENV === 'development' ? { level: 'info' } : true,
+  logger: settings.nodeEnv === 'development' ? { level: 'info' } : true,
 })
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
@@ -45,4 +47,4 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   })
 }
 
-await app.listen({ host: env.HOST, port: env.PORT })
+await app.listen({ host: settings.host, port: settings.port })

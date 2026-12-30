@@ -8,18 +8,103 @@ Fastify 5, Zod 4, PostgreSQL with Drizzle ORM, Stripe, Resend, TypeScript, yarn 
 
 ```sh
 yarn
-cp .env.example .env            # point DATABASE_URL at your Postgres, fill JWT_SECRET and COOKIE_SECRET
 docker compose up -d            # optional: Postgres 17 on localhost:5433
 yarn db:migrate
 yarn db:seed                    # loads the storefront content and the HARVEST10 promo
 yarn dev                        # http://localhost:3000, docs at /docs
 ```
 
+The API and the database commands need `secrets/config.json` first: see [Config](#config).
+
 ## Dev container
 
 The repo has a dev container (`.devcontainer/`) with Node 22, Yarn 4.10.3 (from `packageManager`, through Corepack), the GitHub CLI and the Biome extension. In VS Code, run **Dev Containers: Reopen in Container** with Docker running. The first start installs the packages into a Docker volume, so the container's Linux `node_modules` never mixes with your Mac's, and applies the migrations.
 
-The container comes with its own Postgres 17, the `db` service from `docker-compose.yml`, and its `DATABASE_URL` points there (`postgres://postgres:postgres@db:5432/leesandleef`), overriding the one in `.env`; the other `.env` values still apply. That database starts empty: run `yarn db:seed` once for the catalog. Your database on the Mac isn't touched. Inside the container, `yarn dev` serves the API on port 3000, published to your Mac, so the storefront (and its own dev container, through `host.docker.internal:3000`) and `stripe listen --forward-to localhost:3000/webhooks/stripe` reach it as usual. Stop the API on your Mac first: both would listen on port 3000.
+The container comes with its own Postgres 17, the `db` service from `docker-compose.yml`, which `databaseUrl` in the development config points to. The first start decrypts that config into `secrets/config.json` if you don't have one. That database starts empty: run `yarn db:seed` once for the catalog. Your database on the Mac isn't touched. Inside the container, `yarn dev` serves the API on port 3000, published to your Mac, so the storefront (and its own dev container, through `host.docker.internal:3000`) and `stripe listen --forward-to localhost:3000/webhooks/stripe` reach it as usual. Stop the API on your Mac first: both would listen on port 3000.
+
+The container also has `sops`, `age` and the SOPS extension, and mounts your age key from `~/.config/sops/age` read-only. Create the key before the first start: decrypting the config needs it.
+
+## Config
+
+The app reads its settings only from `secrets/config.json`, never from `.env` files or environment variables. That file is a decrypted copy of one of two committed files, encrypted with [SOPS](https://github.com/getsops/sops) and [age](https://github.com/FiloSottile/age):
+
+| File                                  | What it is                         | In git                    |
+| ------------------------------------- | ---------------------------------- | ------------------------- |
+| `secrets/config.development.enc.json` | development values, encrypted      | yes                       |
+| `secrets/config.production.enc.json`  | production values, encrypted       | yes                       |
+| `secrets/config.json`                 | the decrypted values the app reads | no, local to each machine |
+
+Create `secrets/config.json`, and run this again after every change to the encrypted file, then restart the API:
+
+```sh
+sops decrypt --output-type json --output secrets/config.json secrets/config.development.enc.json
+```
+
+`databaseUrl` in the development file is the dev container's database (`db:5432`). To run the API directly on your Mac, change it in your local `secrets/config.json` to `localhost:5433` (the `docker compose` database) or your own Postgres.
+
+### Your age key
+
+Create it once, on your Mac, before building the dev container (the container mounts it):
+
+```sh
+brew install sops age
+mkdir -p ~/.config/sops/age && age-keygen -pq=false -o ~/.config/sops/age/keys.txt && chmod 600 ~/.config/sops/age/keys.txt
+```
+
+Back up `keys.txt` somewhere safe: without a key, the files can't be decrypted. To use `sops` on the Mac itself, also set `SOPS_AGE_KEY_FILE=~/.config/sops/age/keys.txt` in your shell profile, because SOPS looks in `~/Library/Application Support/sops/age` there.
+
+To give someone access, add their public key (`age1…`) to the rules in `.sops.yaml`, separated by a comma, then run `sops updatekeys <file>` for each file and commit the result.
+
+### Editing
+
+```sh
+EDITOR="code --wait" sops edit secrets/config.development.enc.json
+```
+
+The SOPS extension (`signageos.signageos-vscode-sops`) edits the files in VS Code too; leave `sops.defaults.ageKeyFile` empty. Don't type into the encrypted file itself. While a file is open, the extension keeps a plaintext copy in `secrets/.decrypted~*`; git ignores it, and everything else in `secrets/` that isn't `*.enc.*`. SOPS leaves empty values as they are and encrypts all others. Decrypt again afterwards, as above.
+
+### Settings
+
+| Key                   | What it is                                                                                             | Default                                 | Required               |
+| --------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------- | ---------------------- |
+| `nodeEnv`             | `development`, `test` or `production`; production turns on secure cookies and requires the Stripe keys | `development`                           | set it in production   |
+| `databaseUrl`         | Postgres connection string                                                                             |                                         | yes                    |
+| `jwtSecret`           | signs the login token; 32+ random characters (`openssl rand -base64 48`)                               |                                         | yes                    |
+| `cookieSecret`        | signs the cart and sign-in cookies; 32+ random characters, different from `jwtSecret`                  |                                         | yes                    |
+| `host`                | address the API listens on                                                                             | `0.0.0.0`                               | no                     |
+| `port`                | port the API listens on                                                                                | `3000`                                  | no                     |
+| `corsOrigin`          | storefront origins, comma-separated                                                                    | `http://localhost:5173`                 | set it in production   |
+| `stripeSecretKey`     | Stripe key (`sk_…`); without it, card payments are faked and succeed                                   |                                         | in production          |
+| `stripeWebhookSecret` | signing secret of the Stripe webhook (`whsec_…`)                                                       |                                         | with `stripeSecretKey` |
+| `resendApiKey`        | Resend key (`re_…`); without it, emails go to the log                                                  |                                         | no                     |
+| `emailFrom`           | sender, at a domain verified in Resend                                                                 | `Lees & Leaf <orders@leesandleaf.test>` | with `resendApiKey`    |
+| `emailReplyTo`        | reply address                                                                                          |                                         | no                     |
+| `turnstileSecretKey`  | [human check](#human-check-cloudflare-turnstile); off without it                                       |                                         | no                     |
+| `googleClientId`      | [Google sign-in](#google-sign-in); off without it                                                      |                                         | no                     |
+| `googleClientSecret`  | from the same OAuth client                                                                             |                                         | with `googleClientId`  |
+| `googleRedirectUri`   | the callback as the browser sees it                                                                    |                                         | with `googleClientId`  |
+| `appUrl`              | storefront origin to send the customer back to                                                         |                                         | with `googleClientId`  |
+
+### CI and production
+
+CI writes its own `secrets/config.json` with test values, so it never needs a key.
+
+Production runs on [Render](https://render.com), with its database on [Neon](https://neon.com). On every deploy, `scripts/render-build.sh` downloads a pinned `sops`, checks its SHA-256, decrypts `secrets/config.production.enc.json` into `secrets/config.json`, builds the API and applies new migrations. The old version keeps running until the build succeeds, so migrations must also work with the previous version.
+
+Render decrypts with its own age key, used nowhere else. Its public key is the second one in the first rule of `.sops.yaml`, so it can't open the development file. After changing that rule, run `sops updatekeys secrets/config.production.enc.json`.
+
+| Render setting    | Value                                                                               |
+| ----------------- | ----------------------------------------------------------------------------------- |
+| Region            | Frankfurt, like the Neon project                                                    |
+| Build command     | `./scripts/render-build.sh`                                                         |
+| Start command     | `node dist/server.js`                                                               |
+| Health check path | `/health`                                                                           |
+| Auto-deploy       | after CI checks pass                                                                |
+| `SOPS_AGE_KEY`    | the deploy key's `AGE-SECRET-KEY-…` line, as a secret                               |
+| `NODE_VERSION`    | `22`                                                                                |
+| `PORT`            | the `port` in the production config (`3000`), so Render knows where the API listens |
+
+To release, merge into `main`. A settings change is released the same way: edit the encrypted file, commit and merge.
 
 ## Commands
 
@@ -28,7 +113,7 @@ yarn dev            # watch mode
 yarn build          # compile to dist/
 yarn start          # run dist/server.js
 yarn typecheck
-yarn test           # Vitest; the checkout test also runs when DATABASE_URL is set
+yarn test           # Vitest; the checkout test also runs when databaseUrl is set
 yarn check          # Biome (check:fix to format)
 yarn db:generate    # new migration from src/db/schema.ts changes
 yarn db:migrate
@@ -114,7 +199,7 @@ Content responses use the same shape as the UI's `src/data/` types (minus `path`
 
 ## Cart
 
-The cart lives only in an httpOnly `cart` cookie, signed with `COOKIE_SECRET` so it can't be edited, and holds the lines, saved items, promo code, gift note and a pending card order. Nothing about it is stored in the database, and it isn't tied to an account, so it stays in one browser. It holds at most 20 different items per list. The frontend must call the API with `credentials: 'include'`. CORS allows the origins in `CORS_ORIGIN` (comma-separated) with credentials. In development, Vite on `localhost:5173` and the API on `localhost:3000` count as the same site, so the cookie works; in production, serve both from the same site (for example `/api` behind the same domain).
+The cart lives only in an httpOnly `cart` cookie, signed with `cookieSecret` so it can't be edited, and holds the lines, saved items, promo code, gift note and a pending card order. Nothing about it is stored in the database, and it isn't tied to an account, so it stays in one browser. It holds at most 20 different items per list. The frontend must call the API with `credentials: 'include'`. CORS allows the origins in `corsOrigin` (comma-separated) with credentials. In development, Vite on `localhost:5173` and the API on `localhost:3000` count as the same site, so the cookie works; in production, serve both from the same site (for example `/api` behind the same domain).
 
 Every cart response is priced on the server with the shop rules from `src/lib/pricing.ts`: −10% on 6+ wine bottles, promo codes from the `promo_codes` table applied to goods after that discount, free EU shipping from €120 of goods (otherwise €9.90), Club plans excluded from discounts and shipping, one Club plan per cart, at most 24 of a product. Line keys are `id` or `id@option`.
 
@@ -124,7 +209,7 @@ Orders re-price the cart in the same transaction, so clients can't change totals
 
 ## Accounts
 
-Browsing and the cart are public; checking out needs an account (🔒 in the table). `POST /auth/signup` and `/auth/login` set an httpOnly `session` cookie holding a JWT signed with `JWT_SECRET`, valid for 30 days; `/auth/logout` clears it. Passwords are hashed with scrypt.
+Browsing and the cart are public; checking out needs an account (🔒 in the table). `POST /auth/signup` and `/auth/login` set an httpOnly `session` cookie holding a JWT signed with `jwtSecret`, valid for 30 days; `/auth/logout` clears it. Passwords are hashed with scrypt.
 
 The request schemas follow the storefront's form rules, with the lengths and patterns in `config/constants.ts`:
 
@@ -140,31 +225,31 @@ Protected routes answer 401 without a valid session. To find out whether someone
 
 1. `/auth/google` keeps a random `state` and the `returnTo` path in a signed, httpOnly `oauth_state` cookie for 10 minutes, and redirects to Google. `returnTo` must start with a single `/`; anything else becomes `/account`.
 2. Google sends the customer back to `/auth/google/callback`. The API checks `state` against the cookie and clears it, exchanges the code, and verifies the ID token's signature, audience, issuer and expiry, and that Google has verified the email.
-3. The account is found by Google id, else created with the Google name, no phone and no password. If an account with a password already has that email, Google is not linked to it, because password signup doesn't prove anyone owns the email: whoever made it could otherwise keep a way into the account the Google user goes on to fill. The callback then redirects to `APP_URL/login?authError=google_password&returnTo=…`, so the storefront can ask the customer to log in with their password. The API sets the same `session` cookie as `/auth/login` and redirects to `APP_URL` + `returnTo`.
+3. The account is found by Google id, else created with the Google name, no phone and no password. If an account with a password already has that email, Google is not linked to it, because password signup doesn't prove anyone owns the email: whoever made it could otherwise keep a way into the account the Google user goes on to fill. The callback then redirects to `appUrl/login?authError=google_password&returnTo=…`, so the storefront can ask the customer to log in with their password. The API sets the same `session` cookie as `/auth/login` and redirects to `appUrl` + `returnTo`.
 
-If anything else goes wrong (the customer cancels, the state doesn't match, the cookie expired, Google refuses the code), the callback redirects to `APP_URL/login?authError=google&returnTo=…` instead of showing an error. `GET /auth/providers` answers `{ google: true }` only when Google is configured, so the storefront can hide the button. An account created with Google has no password: `/auth/login` answers it with the usual 401, and `/auth/signup` with its email answers 409 "This email signs in with Google".
+If anything else goes wrong (the customer cancels, the state doesn't match, the cookie expired, Google refuses the code), the callback redirects to `appUrl/login?authError=google&returnTo=…` instead of showing an error. `GET /auth/providers` answers `{ google: true }` only when Google is configured, so the storefront can hide the button. An account created with Google has no password: `/auth/login` answers it with the usual 401, and `/auth/signup` with its email answers 409 "This email signs in with Google".
 
 Set it up in the [Google Cloud console](https://console.cloud.google.com/apis/credentials): configure the OAuth consent screen (scopes `openid`, `email`, `profile`), then **Create credentials → OAuth client ID → Web application**, and add the callback under **Authorized redirect URIs**. Then set:
 
-| Variable               | Development                                         | Production                                  |
-| ---------------------- | --------------------------------------------------- | ------------------------------------------- |
-| `GOOGLE_CLIENT_ID`     | from the OAuth client                               | from the OAuth client                       |
-| `GOOGLE_CLIENT_SECRET` | from the OAuth client                               | from the OAuth client                       |
-| `GOOGLE_REDIRECT_URI`  | `http://localhost:5173/api/v1/auth/google/callback` | API origin + `/api/v1/auth/google/callback` |
-| `APP_URL`              | `http://localhost:5173`                             | the storefront origin                       |
+| Variable             | Development                                         | Production                                  |
+| -------------------- | --------------------------------------------------- | ------------------------------------------- |
+| `googleClientId`     | from the OAuth client                               | from the OAuth client                       |
+| `googleClientSecret` | from the OAuth client                               | from the OAuth client                       |
+| `googleRedirectUri`  | `http://localhost:5173/api/v1/auth/google/callback` | API origin + `/api/v1/auth/google/callback` |
+| `appUrl`             | `http://localhost:5173`                             | the storefront origin                       |
 
-In development the callback goes through the storefront's `/api` proxy, so the `session` cookie lands on the storefront's origin like every other API call. Leave `GOOGLE_CLIENT_ID` empty to turn Google sign-in off.
+In development the callback goes through the storefront's `/api` proxy, so the `session` cookie lands on the storefront's origin like every other API call. Leave `googleClientId` empty to turn Google sign-in off.
 
 ### Human check (Cloudflare Turnstile)
 
-`POST /auth/login` and `POST /auth/signup` take an optional `turnstileToken`, the token the [Turnstile](https://developers.cloudflare.com/turnstile/) widget gives the storefront's form. With `TURNSTILE_SECRET_KEY` set, the API confirms it with Cloudflare's `siteverify` (sending the token and the customer's IP, with a 5-second timeout) before it looks at the email or password, so bots calling the API directly are stopped too:
+`POST /auth/login` and `POST /auth/signup` take an optional `turnstileToken`, the token the [Turnstile](https://developers.cloudflare.com/turnstile/) widget gives the storefront's form. With `turnstileSecretKey` set, the API confirms it with Cloudflare's `siteverify` (sending the token and the customer's IP, with a 5-second timeout) before it looks at the email or password, so bots calling the API directly are stopped too:
 
 - a missing, invalid, expired or already used token answers **403** "We couldn't confirm you're a person. Try again.";
 - if Cloudflare can't be reached or answers with an error, the API answers **503** "Try again in a moment." instead of letting the request through.
 
-The storefront can show both messages as they are. Leave `TURNSTILE_SECRET_KEY` empty to turn the check off (local development and tests). Google sign-in and `/newsletter` don't use it. Turnstile is free: create a widget under **Turnstile** in the Cloudflare dashboard; its site key goes to the storefront and its secret key here. For trying it out, Cloudflare has test secrets:
+The storefront can show both messages as they are. Leave `turnstileSecretKey` empty to turn the check off (local development and tests). Google sign-in and `/newsletter` don't use it. Turnstile is free: create a widget under **Turnstile** in the Cloudflare dashboard; its site key goes to the storefront and its secret key here. For trying it out, Cloudflare has test secrets:
 
-| `TURNSTILE_SECRET_KEY`                | Every token                  |
+| `turnstileSecretKey`                  | Every token                  |
 | ------------------------------------- | ---------------------------- |
 | `1x0000000000000000000000000000000AA` | passes                       |
 | `2x0000000000000000000000000000000AA` | fails (403)                  |
@@ -188,7 +273,7 @@ Unpaid card orders stay payable, and nothing cancels or expires them by itself:
 
 Statuses: `pending_payment`, `paid`, `shipped`, `cancelled`. There is no bank transfer: `pay` is `card` or `wallet`. The confirmation email is sent once per order, even when Stripe retries a webhook.
 
-To set up Stripe, put the test keys in `.env` (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`), and in development forward events with the Stripe CLI:
+To set up Stripe, put the test keys (`stripeSecretKey`, `stripeWebhookSecret`) in `secrets/config.development.enc.json`, decrypt it again, and in development forward events with the Stripe CLI:
 
 ```sh
 stripe listen --forward-to localhost:3000/webhooks/stripe   # prints the whsec_ secret
@@ -198,7 +283,7 @@ In production, add a webhook endpoint at `https://<api-host>/webhooks/stripe` fo
 
 ## Email
 
-With `RESEND_API_KEY` set, emails go through [Resend](https://resend.com) from `EMAIL_FROM` (a domain verified in Resend). Without it, they are written to the server log. Production requires both Stripe and Resend keys.
+With `resendApiKey` set, emails go through [Resend](https://resend.com) from `emailFrom` (a domain verified in Resend). Without it, they are written to the server log. That includes production, where the log then holds customers' names and addresses, so set the key before taking real orders.
 
 ## Layout
 
@@ -206,9 +291,9 @@ A request goes route → controller → service → repository, with Zod DTOs de
 
 ```
 src/
-  server.ts            starts the server: reads env, picks adapters, listens
+  server.ts            starts the server: reads the settings, picks adapters, listens
   app.ts               buildApp(): registers plugins and routes (tests use it too)
-  config/              env.ts (validated environment), constants.ts (shop rules)
+  config/              settings.ts (validated settings), configFile.ts (reads secrets/config.json), constants.ts (shop rules)
   routes/              URL tree: one index.ts per path, mapping methods to controllers
     api/<resource>/      site, wines, oils, club-plans, growers, articles, search, quiz, cart, auth, account, orders, newsletter
     webhooks/stripe/     raw-body webhook endpoint
@@ -223,6 +308,8 @@ src/
   utils/               generic helpers: errors, money, HTML escaping, null stripping
   types/               domain, account, cart, order, dependency and Fastify types
   db/                  Drizzle schema, client, migration runner, seed (seed/data is the storefront content)
+secrets/               encrypted settings (SOPS), plus the local config.json
+scripts/               the Render build
 drizzle/               SQL migrations
 public/assets/         pictures served at /assets
 test/                  Vitest

@@ -3,7 +3,7 @@
 Backend for the Lees & Leaf storefront (`../leesandleef-ui`), a natural wine and olive oil shop. It serves the catalog, prices carts kept in a signed cookie, runs customer accounts (JWT in a cookie), takes orders and card payments (Stripe), and sends order emails.
 
 - Fastify 5, Zod 4 (`fastify-type-provider-zod`), PostgreSQL with Drizzle ORM, Stripe, Resend, TypeScript run by tsx, yarn 4 (`nodeLinker: node-modules`), Vitest, Biome.
-- A dev container (`.devcontainer/`) runs Node 22 and the `packageManager` Yarn through Corepack, keeps `node_modules` in a Docker volume, starts the `db` service from `docker-compose.yml` and points `DATABASE_URL` at it, and publishes port 3000. Dependabot groups related npm packages (Fastify with Zod, Drizzle with pg, Vitest with Vite, TypeScript with tsx), waits 3 days before proposing a new release, and also updates the dev container image and GitHub Actions.
+- A dev container (`.devcontainer/`) runs Node 22 and the `packageManager` Yarn through Corepack, keeps `node_modules` in a Docker volume, starts the `db` service from `docker-compose.yml`, decrypts the development config when `secrets/config.json` is missing, and publishes port 3000. Dependabot groups related npm packages (Fastify with Zod, Drizzle with pg, Vitest with Vite, TypeScript with tsx), waits 3 days before proposing a new release, and also updates the dev container image and GitHub Actions.
 - ESM with `.ts` extensions in relative imports (`rewriteRelativeImportExtensions`). Use `import type` for types.
 
 ## Commands
@@ -11,7 +11,7 @@ Backend for the Lees & Leaf storefront (`../leesandleef-ui`), a natural wine and
 ```sh
 yarn dev           # watch mode on :3000, docs at /docs
 yarn typecheck
-yarn test          # the checkout test also runs against the database when DATABASE_URL is set
+yarn test          # the checkout test also runs against the database when databaseUrl is set
 yarn check         # Biome, read-only
 yarn check:fix     # Biome: format, sort imports, remove unused imports
 yarn build         # tsc to dist/
@@ -31,11 +31,11 @@ A request goes route → controller → service → repository. Each layer only 
 - `dto/` holds one `<name>.dto.ts` per area: Zod schemas for params, query, body and responses, exported as route schemas (`getWineSchema`, …) with `satisfies FastifySchema`. They also generate the OpenAPI docs, so give each route a `tags` entry and a `summary` when it isn't obvious.
 - `services/` holds use cases and business rules. They take `db` (or a transaction) or `Deps` from `types/deps.ts` when they need payments, mail, config or the logger. They never touch Fastify requests or replies. Wrap multi-step writes in `db.transaction`.
 - `repositories/` holds Drizzle queries only, one file per table or aggregate, and returns domain objects through the mappers in `lib/mappers.ts`. Functions accept `DbOrTx` so services can pass a transaction.
-- `adapters/` puts outside services behind an interface (`PaymentProvider`, `Mailer`, `OAuthProvider`, `HumanCheck`), with a real and a local implementation each (Google sign-in has none: it is off without its env vars). `server.ts` picks them from env, `buildApp()` takes them as options, and tests pass stubs. Never import the Stripe SDK or call Resend outside `adapters/`.
+- `adapters/` puts outside services behind an interface (`PaymentProvider`, `Mailer`, `OAuthProvider`, `HumanCheck`), with a real and a local implementation each (Google sign-in has none: it is off without its settings). `server.ts` picks them from `settings`, `buildApp()` takes them as options, and tests pass stubs. Never import the Stripe SDK or call Resend outside `adapters/`.
 - `plugins/` holds Fastify plugins. App-wide ones are wrapped in `fastify-plugin`.
 - `lib/` holds domain logic without I/O (pricing, cart options, search, quiz scoring, order view, email templates). The exceptions are `cartSession.ts` and `session.ts`, the cart and login cookie helpers the controllers share.
 - `utils/` holds generic helpers: `HttpError` and `notFound`/`unprocessable`/`conflict`, money, HTML escaping, `compact`.
-- `config/` holds `env.ts` (Zod-validated; add every new variable there and to `.env.example`) and `constants.ts` (shop rules and enums in UPPER_SNAKE_CASE).
+- `config/` holds `settings.ts` (Zod-validated; exports `settings`; add every new key there, to the README's settings table and to the encrypted files), `configFile.ts` (reads `secrets/config.json`) and `constants.ts` (shop rules and enums in UPPER_SNAKE_CASE).
 - `types/` holds shared types: `content.ts` (catalog shapes), `account.ts`, `cart.ts`, `order.ts`, `deps.ts`, `http.ts`, `fastify.d.ts`.
 
 File names carry their layer: `cart.controller.ts`, `cart.service.ts`, `order.repository.ts`, `cart.dto.ts`, `stripe.adapter.ts`.
@@ -60,7 +60,7 @@ File names carry their layer: `cart.controller.ts`, `cart.service.ts`, `order.re
 ## Tests
 
 - Put pure logic tests next to the others in `test/`, with fixtures from the seed data (`test/fixtures.ts`).
-- Integration tests go through `buildApp()` and `app.inject()` with stub adapters. Skip them when `DATABASE_URL` is missing, and delete every row they create.
+- Integration tests go through `buildApp()` and `app.inject()` with stub adapters. Skip them when `databaseUrl` is missing (Vitest passes it on as `DATABASE_URL`), and delete every row they create.
 
 ## Git
 
@@ -73,5 +73,6 @@ File names carry their layer: `cart.controller.ts`, `cart.service.ts`, `order.re
 ## General rules
 
 - Don't add dependencies without asking.
-- Never commit `.env` or real keys. Stripe and Resend keys only come from env.
+- Settings come only from `secrets/config.json` (gitignored, camelCase keys), decrypted with `sops` from the committed `secrets/config.development.enc.json` or `config.production.enc.json`. The app never reads `.env` or environment variables.
+- Never read or print decrypted values, never open `secrets/config.json` or `secrets/.decrypted~*`, and never commit real keys in plaintext. To check a file, list key names only.
 - Don't touch applied migrations in `drizzle/`, `public/assets/`, the lockfile or editor settings unless the task is about them.
