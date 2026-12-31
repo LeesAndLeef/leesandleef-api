@@ -1,0 +1,5 @@
+creation_rules:
+  - path_regex: secrets/config\.production\.enc\.json$
+    age: age169h7l4c9kh90e68qctgrwrr4xpqx2nqm7wuzjfvxtscg93xxtctsht739d,age1j2slxxn2ncygt54d2gvumkfcdc3x4jh0ayhve3e9fupgckhd8crslewaf2
+  - path_regex: secrets/.*\.enc\.json$
+    age: age169h7l4c9kh90e68qctgrwrr4xpqx2nqm7wuzjfvxtscg93xxtctsht739d

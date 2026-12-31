@@ -7,6 +7,7 @@ import type { Db } from '../db/client.ts'
 
 export interface AppConfig {
   secureCookies: boolean
+  logEmailContent?: boolean
   jwtSecret: string
   cookieSecret: string
 }

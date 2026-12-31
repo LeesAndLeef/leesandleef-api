@@ -5,18 +5,20 @@
   "runServices": ["app", "db"],
   "workspaceFolder": "/workspaces/leesandleef-api",
   "features": {
-    "ghcr.io/devcontainers/features/github-cli:1": {}
+    "ghcr.io/devcontainers/features/github-cli:1": {},
+    "ghcr.io/devcontainers-extra/features/sops:1": {},
+    "ghcr.io/devcontainers-extra/features/age:1": {}
   },
   "containerEnv": {
     "COREPACK_ENABLE_DOWNLOAD_PROMPT": "0"
   },
-  "postCreateCommand": "sudo chown node node_modules && sudo corepack enable && corepack install && yarn --version | grep -q '^[0-9]' && yarn install && yarn db:migrate",
+  "postCreateCommand": "sudo chown node node_modules && sudo corepack enable && corepack install && yarn --version | grep -q '^[0-9]' && yarn install && { [ -f secrets/config.json ] || sops decrypt --output-type json --output secrets/config.json secrets/config.development.enc.json; } && yarn db:migrate",
   "portsAttributes": {
     "3000": { "label": "API", "onAutoForward": "silent" }
   },
   "customizations": {
     "vscode": {
-      "extensions": ["biomejs.biome"]
+      "extensions": ["biomejs.biome", "signageos.signageos-vscode-sops"]
     }
   }
 }

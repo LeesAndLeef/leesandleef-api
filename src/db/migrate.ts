@@ -1,8 +1,8 @@
 import { migrate } from 'drizzle-orm/node-postgres/migrator'
-import { env } from '../config/env.ts'
+import { settings } from '../config/settings.ts'
 import { createDb } from './client.ts'
 
-const { db, pool } = createDb(env.DATABASE_URL)
+const { db, pool } = createDb(settings.databaseUrl)
 await migrate(db, { migrationsFolder: 'drizzle' })
 await pool.end()
 console.log('Migrations applied')
