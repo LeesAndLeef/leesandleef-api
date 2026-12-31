@@ -1945,7 +1945,7 @@ __metadata:
     libphonenumber-js: "npm:^1.13.18"
     openapi-types: "npm:^12.1.3"
     pg: "npm:^8.23.1"
-    stripe: "npm:^23.1.0"
+    stripe: "npm:^23.4.0"
     tsx: "npm:^4.23.15"
     typescript: "npm:^6"
     vite: "npm:^8.3.5"
@@ -2667,15 +2667,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"stripe@npm:^23.1.0":
-  version: 23.1.0
-  resolution: "stripe@npm:23.1.0"
+"stripe@npm:^23.4.0":
+  version: 23.4.0
+  resolution: "stripe@npm:23.4.0"
   peerDependencies:
     "@types/node": ">=20"
   peerDependenciesMeta:
     "@types/node":
       optional: true
-  checksum: 10c0/9f17a0317824e499297efcf89e37cecdab456b019005efb54f62e3a932f59dc44663e8eac01cd04034c68d73d8748cc04d169308536c8098a273a3066b7caf4b
+  checksum: 10c0/a44fb9d362034e61842072a8a51939626d687eb4fb887ceaabc5fffbb5b1c5da6da9a86131c85ee6a4679c8ca0b539083af6934893ce2e18bb76da93773c201d
   languageName: node
   linkType: hard
 
