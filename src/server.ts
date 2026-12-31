@@ -12,6 +12,7 @@ const app = await buildApp({
   corsOrigin: settings.corsOrigin,
   config: {
     secureCookies: settings.nodeEnv === 'production',
+    logEmailContent: settings.nodeEnv === 'development',
     jwtSecret: settings.jwtSecret,
     cookieSecret: settings.cookieSecret,
   },

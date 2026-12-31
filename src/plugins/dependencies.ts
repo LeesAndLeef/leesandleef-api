@@ -22,11 +22,12 @@ export const dependencies = fp<DependenciesOptions>(
     app.decorate('db', db)
     app.decorate('config', config)
     app.decorate('payments', payments ?? createFakePayments())
-    app.decorate('mailer', mailer ?? createLogMailer(app.log))
+    app.decorate('mailer', mailer ?? createLogMailer(app.log, { showContent: config.logEmailContent ?? false }))
     app.decorate('humanCheck', humanCheck ?? createNoHumanCheck())
     app.decorate('google', google ?? null)
-    if (!payments) app.log.warn('No STRIPE_SECRET_KEY: card payments are faked and succeed immediately')
-    if (!humanCheck) app.log.warn('No TURNSTILE_SECRET_KEY: login and signup skip the human check')
+    if (!payments) app.log.warn('No stripeSecretKey: card payments are faked and succeed immediately')
+    if (!mailer) app.log.warn('No resendApiKey: customers get no emails')
+    if (!humanCheck) app.log.warn('No turnstileSecretKey: login and signup skip the human check')
   },
   { name: 'dependencies' },
 )

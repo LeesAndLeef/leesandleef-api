@@ -76,7 +76,7 @@ The SOPS extension (`signageos.signageos-vscode-sops`) edits the files in VS Cod
 | `corsOrigin`          | storefront origins, comma-separated                                                                    | `http://localhost:5173`                 | set it in production   |
 | `stripeSecretKey`     | Stripe key (`sk_…`); without it, card payments are faked and succeed                                   |                                         | in production          |
 | `stripeWebhookSecret` | signing secret of the Stripe webhook (`whsec_…`)                                                       |                                         | with `stripeSecretKey` |
-| `resendApiKey`        | Resend key (`re_…`); without it, emails go to the log                                                  |                                         | no                     |
+| `resendApiKey`        | Resend key (`re_…`); without it, no emails are sent                                                    |                                         | no                     |
 | `emailFrom`           | sender, at a domain verified in Resend                                                                 | `Lees & Leaf <orders@leesandleaf.test>` | with `resendApiKey`    |
 | `emailReplyTo`        | reply address                                                                                          |                                         | no                     |
 | `turnstileSecretKey`  | [human check](#human-check-cloudflare-turnstile); off without it                                       |                                         | no                     |
@@ -283,7 +283,7 @@ In production, add a webhook endpoint at `https://<api-host>/webhooks/stripe` fo
 
 ## Email
 
-With `resendApiKey` set, emails go through [Resend](https://resend.com) from `emailFrom` (a domain verified in Resend). Without it, they are written to the server log. That includes production, where the log then holds customers' names and addresses, so set the key before taking real orders.
+With `resendApiKey` set, emails go through [Resend](https://resend.com) from `emailFrom` (a domain verified in Resend). Without it, nothing is sent: in development the whole email is written to the server log, and in any other `nodeEnv` the log only gets its subject, never the recipient or the text. Customers then get no confirmation, so set the key before taking real orders.
 
 ## Layout
 
